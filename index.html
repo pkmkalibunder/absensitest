@@ -520,6 +520,16 @@
             </div>
           </div>
 
+          <!-- Alat Bantu Cepat Koordinator -->
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-bold text-gray-600">Isi Cepat Hari Kerja (Senin-Sabtu):</span>
+              <select id="koorQuickShift" class="border border-gray-300 rounded-lg px-2 py-1 bg-white"></select>
+              <button onclick="autofillJadwalUnitKoor()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1 rounded-lg font-semibold">Terapkan ke Semua Anggota</button>
+            </div>
+            <div id="koorShiftLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
+          </div>
+
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="table-container">
               <table class="w-full text-left border-collapse text-xs" id="tblKoorJadwal">
@@ -540,18 +550,39 @@
               <p class="text-sm text-gray-500">Kelola jadwal induk seluruh karyawan dan tinjau pengajuan jadwal dari unit</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="admJadwalBln" onchange="loadAdminJadwal()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
-              <select id="admJadwalThn" onchange="loadAdminJadwal()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+              <select id="admJadwalBln" onchange="loadAdminJadwal(); loadDraftPeroranganAdmin(); loadDraftAllUnitsAdmin();" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+              <select id="admJadwalThn" onchange="loadAdminJadwal(); loadDraftPeroranganAdmin(); loadDraftAllUnitsAdmin();" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
               <button onclick="simpanAdminJadwal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition flex items-center gap-2">
                 <i data-lucide="save" class="w-4 h-4"></i> Simpan Semua Perubahan
               </button>
             </div>
           </div>
 
+          <!-- Panel Approval Per Unit (Rekap Unit) -->
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i> Rekap Pengajuan Jadwal Per Unit</h3>
+              <button onclick="loadDraftAllUnitsAdmin()" class="text-xs text-blue-600 hover:underline">Segarkan Unit</button>
+            </div>
+            <div class="table-container max-h-48">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-gray-50 text-gray-600 border-b">
+                    <th class="py-2 px-3">Unit Kerja</th>
+                    <th class="py-2 px-3">Koordinator</th>
+                    <th class="py-2 px-3">Status Pengajuan</th>
+                    <th class="py-2 px-3 text-right">Aksi Cepat</th>
+                  </tr>
+                </thead>
+                <tbody id="tbDraftAllUnits" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Panel Approval Draft Perorangan / Unit -->
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
             <div class="flex justify-between items-center mb-3">
-              <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i data-lucide="check-square" class="w-4 h-4 text-indigo-600"></i> Pengajuan Draft Jadwal dari Koordinator Unit</h3>
+              <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i data-lucide="check-square" class="w-4 h-4 text-indigo-600"></i> Detail Pengajuan Draft Jadwal Per Anggota</h3>
               <button onclick="loadDraftPeroranganAdmin()" class="text-xs text-blue-600 hover:underline">Segarkan Draft</button>
             </div>
             <div class="table-container max-h-60">
@@ -573,7 +604,10 @@
           <!-- Tabel Matriks Jadwal Induk -->
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-2">
-              <input type="text" id="filterNamaJadwalAdmin" onkeyup="filterTabelJadwalAdmin()" placeholder="Cari nama / unit..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-xs w-64">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="filterNamaJadwalAdmin" onkeyup="filterTabelJadwalAdmin()" placeholder="Cari nama / unit..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-xs w-56">
+                <button onclick="resetTabelJadwalAdmin()" class="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded-lg text-xs font-semibold">Kosongkan Pilihan Tampil</button>
+              </div>
               <div id="admShiftLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
             </div>
             <div class="table-container">
@@ -592,7 +626,7 @@
           <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-2xl font-bold text-gray-900">Monitoring & Koreksi Absensi</h2>
-              <p class="text-sm text-gray-500">Pantau log harian, koreksi manual, atau import data dari mesin fingerprint (Excel)</p>
+              <p class="text-sm text-gray-500">Pantau log harian, koreksi manual, riwayat tukar shift, atau import Excel</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openModalImportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition">
@@ -602,9 +636,10 @@
           </div>
 
           <!-- Tab Switcher Monitoring -->
-          <div class="flex border-b border-gray-200 mb-6 gap-6">
+          <div class="flex flex-wrap border-b border-gray-200 mb-6 gap-6">
             <button onclick="switchMonTab('harian')" id="tabMonHarian" class="pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600">Monitoring Harian</button>
             <button onclick="switchMonTab('perorangan')" id="tabMonPerorangan" class="pb-3 text-sm font-medium text-gray-500 hover:text-gray-700">Koreksi Sebulan Perorangan</button>
+            <button onclick="switchMonTab('tukar')" id="tabMonTukar" class="pb-3 text-sm font-medium text-gray-500 hover:text-gray-700">Log Tukar / Ganti Shift</button>
           </div>
 
           <!-- Sub-Tab 1: Monitoring Harian -->
@@ -662,28 +697,74 @@
               </table>
             </div>
           </div>
+
+          <!-- Sub-Tab 3: Log Tukar / Ganti Shift Seluruh Karyawan -->
+          <div id="monPanelTukar" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+              <h3 class="font-bold text-gray-800 text-sm">Riwayat Pertukaran & Penggantian Shift Karyawan</h3>
+              <button onclick="loadAllTukarShiftAdmin()" class="text-xs text-blue-600 hover:underline">Segarkan Log</button>
+            </div>
+            <div class="table-container">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-gray-50 text-gray-500 uppercase border-b">
+                    <th class="py-3 px-4">Waktu Usul</th>
+                    <th class="py-3 px-4">Jenis</th>
+                    <th class="py-3 px-4">Pengusul</th>
+                    <th class="py-3 px-4">Penerima</th>
+                    <th class="py-3 px-4">Detail Jadwal</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="tbMonTukarAll" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- ======================================================= -->
-        <!-- SECTION: LAPORAN REKAPITULASI BULANAN                   -->
+        <!-- SECTION: LAPORAN REKAPITULASI & MATRIKS BULANAN         -->
         <!-- ======================================================= -->
         <section id="secLaporan" class="content-section hidden">
           <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="text-2xl font-bold text-gray-900">Laporan Rekapitulasi Absensi</h2>
-              <p class="text-sm text-gray-500">Rekap total kehadiran, keterlambatan, apel, dan ketidakhadiran per bulan</p>
+              <h2 class="text-2xl font-bold text-gray-900">Laporan & Rekapan Matriks Bulanan</h2>
+              <p class="text-sm text-gray-500">Rekap total kehadiran, matriks status harian, matriks waktu (masuk-pulang), dan matriks apel</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="lapBln" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
               <select id="lapThn" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
               <button onclick="loadLaporanBulanan()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">Proses Laporan</button>
               <button onclick="exportLaporanExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="download" class="w-4 h-4"></i> Export Excel
+                <i data-lucide="download" class="w-4 h-4"></i> Export Excel (Semua Sheet)
               </button>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <!-- Sub-Tabs Mode Laporan Matriks -->
+          <div class="flex flex-wrap border-b border-gray-200 mb-5 gap-4">
+            <button onclick="switchLapTab('rekap')" id="tabLapRekap" class="pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600">1. Rekap Ringkasan</button>
+            <button onclick="switchLapTab('matriksStatus')" id="tabLapMatriksStatus" class="pb-3 text-sm font-medium text-gray-500 hover:text-gray-700">2. Matriks Status Harian</button>
+            <button onclick="switchLapTab('matriksWaktu')" id="tabLapMatriksWaktu" class="pb-3 text-sm font-medium text-gray-500 hover:text-gray-700">3. Matriks Waktu (Masuk - Pulang)</button>
+            <button onclick="switchLapTab('matriksApel')" id="tabLapMatriksApel" class="pb-3 text-sm font-medium text-gray-500 hover:text-gray-700">4. Matriks Apel (Ap / T)</button>
+          </div>
+
+          <!-- Filter Pencarian Laporan -->
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <input type="text" id="cariLaporanNama" onkeyup="filterTabelLaporan()" placeholder="Cari nama atau NIP karyawan..." class="border border-gray-300 rounded-xl px-3.5 py-2 text-xs bg-white w-full sm:w-72">
+            <div id="lapLegendaBox" class="text-[11px] text-gray-500 flex flex-wrap gap-2">
+              <span class="px-2 py-0.5 rounded bg-green-100 text-green-800 font-semibold">H = Hadir</span>
+              <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">DL = Dinas Luar</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">I/C = Izin/Cuti</span>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">S = Sakit</span>
+              <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold">A = Alpa</span>
+              <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">L = Libur</span>
+            </div>
+          </div>
+
+          <!-- Panel 1: Rekap Ringkasan -->
+          <div id="lapPanelRekap" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="table-container">
               <table class="w-full text-left border-collapse text-xs" id="tblLaporan">
                 <thead>
@@ -703,6 +784,42 @@
                 </thead>
                 <tbody id="tbLaporan" class="divide-y divide-gray-100">
                   <tr><td colspan="11" class="text-center py-8 text-gray-400">Pilih bulan dan klik Proses Laporan</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel 2: Matriks Status Harian (1 - 31) -->
+          <div id="lapPanelMatriksStatus" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="table-container">
+              <table class="w-full text-left border-collapse text-[11px]" id="tblMatriksStatus">
+                <thead id="theadMatriksStatus" class="bg-gray-100 text-gray-700 uppercase border-b"></thead>
+                <tbody id="tbodyMatriksStatus" class="divide-y divide-gray-100">
+                  <tr><td class="text-center py-8 text-gray-400">Klik Proses Laporan terlebih dahulu</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel 3: Matriks Waktu Masuk - Pulang (1 - 31) -->
+          <div id="lapPanelMatriksWaktu" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="table-container">
+              <table class="w-full text-left border-collapse text-[11px]" id="tblMatriksWaktu">
+                <thead id="theadMatriksWaktu" class="bg-gray-100 text-gray-700 uppercase border-b"></thead>
+                <tbody id="tbodyMatriksWaktu" class="divide-y divide-gray-100">
+                  <tr><td class="text-center py-8 text-gray-400">Klik Proses Laporan terlebih dahulu</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel 4: Matriks Apel (Ap / T) (1 - 31) -->
+          <div id="lapPanelMatriksApel" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="table-container">
+              <table class="w-full text-left border-collapse text-[11px]" id="tblMatriksApel">
+                <thead id="theadMatriksApel" class="bg-gray-100 text-gray-700 uppercase border-b"></thead>
+                <tbody id="tbodyMatriksApel" class="divide-y divide-gray-100">
+                  <tr><td class="text-center py-8 text-gray-400">Klik Proses Laporan terlebih dahulu</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1149,6 +1266,9 @@
     let cachedAdminJadwalData = null;
     let cachedKoorJadwalData = null;
     let cachedLaporanData = [];
+    let cachedMatriksStatusRows = [];
+    let cachedMatriksWaktuRows = [];
+    let cachedMatriksApelRows = [];
     let hasilCariTukarCache = null;
     const inFlightRequests = new Map();
 
@@ -1529,6 +1649,7 @@
         loadJadwalUnitKoor();
       } else if (secId === 'secAdminJadwal') {
         loadAdminJadwal();
+        loadDraftAllUnitsAdmin();
         loadDraftPeroranganAdmin();
       } else if (secId === 'secMonitoring') {
         loadMonitoringHarian();
@@ -2205,8 +2326,19 @@
       thead.innerHTML = thHtml;
 
       const shiftOpts = [''].concat((res.shifts || []).map(s => s.kode));
+      const quickSel = document.getElementById('koorQuickShift');
+      if (quickSel) {
+        quickSel.innerHTML = (res.shifts || []).map(s => `<option value="${s.kode}">${s.kode} (${s.ket})</option>`).join('');
+      }
+      const koorLeg = document.getElementById('koorShiftLegend');
+      if (koorLeg) {
+        koorLeg.innerHTML = (res.shifts || []).map(s =>
+          `<span class="px-2 py-0.5 rounded bg-gray-100 border text-[11px]"><strong>${s.kode}</strong>: ${s.jm}-${s.jp}</span>`
+        ).join('');
+      }
+
       tbody.innerHTML = (res.users || []).map(u => {
-        const jRow = res.jadwal.find(x => x.nip === u.nip) || { dates: {}, statusDraft: 'Belum Ada' };
+        const jRow = res.jadwal.find(x => x.nip === u.nip) || { dates: {}, statusDraft: 'Belum Ada', alasanTolak: '' };
         const locked = jRow.statusDraft === 'Diterima';
         let cells = '';
         for (let d = 1; d <= jHari; d++) {
@@ -2217,12 +2349,31 @@
             </select>
           </td>`;
         }
+        const statusBadge = jRow.statusDraft === 'Ditolak' && jRow.alasanTolak
+          ? `<span class="text-red-600" title="${jRow.alasanTolak}">Ditolak (${jRow.alasanTolak})</span>`
+          : jRow.statusDraft;
         return `<tr>
           <td class="py-2 px-3 sticky-col font-medium">${u.nama}</td>
-          <td class="py-2 px-2 text-xs font-semibold">${jRow.statusDraft}</td>
+          <td class="py-2 px-2 text-xs font-semibold">${statusBadge}</td>
           ${cells}
         </tr>`;
       }).join('');
+    }
+
+    function autofillJadwalUnitKoor() {
+      const bln = parseInt(document.getElementById('koorJadwalBln').value, 10);
+      const thn = parseInt(document.getElementById('koorJadwalThn').value, 10);
+      const shiftVal = document.getElementById('koorQuickShift').value;
+      if (!shiftVal) return;
+
+      document.querySelectorAll('.koor-cell:not(:disabled)').forEach(sel => {
+        const day = parseInt(sel.dataset.day, 10);
+        const dow = new Date(thn, bln - 1, day).getDay();
+        if (dow !== 0) {
+          sel.value = shiftVal;
+        }
+      });
+      toastManager.show(`Shift ${shiftVal} diterapkan untuk hari Senin - Sabtu.`, 'success');
     }
 
     async function simpanJadwalUnitKoor(status) {
@@ -2293,6 +2444,52 @@
       document.querySelectorAll('.adm-jadwal-row').forEach(tr => {
         tr.style.display = tr.dataset.search.includes(q) ? '' : 'none';
       });
+    }
+
+    function resetTabelJadwalAdmin() {
+      document.querySelectorAll('.adm-jadwal-row').forEach(tr => {
+        if (tr.style.display !== 'none') {
+          tr.querySelectorAll('.adm-cell').forEach(sel => { sel.value = ''; });
+        }
+      });
+      toastManager.show('Jadwal baris yang tampil dikosongkan. Klik Simpan Semua Perubahan untuk menerapkan.', 'success');
+    }
+
+    async function loadDraftAllUnitsAdmin() {
+      const bln = parseInt(document.getElementById('admJadwalBln').value, 10);
+      const thn = parseInt(document.getElementById('admJadwalThn').value, 10);
+      const list = await gasApi('getDraftJadwalAllUnits', { bln, thn });
+      const tb = document.getElementById('tbDraftAllUnits');
+      if (!tb) return;
+
+      if (!Array.isArray(list) || list.length === 0) {
+        tb.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-400">Belum ada rekap usulan jadwal dari unit pada bulan ini.</td></tr>';
+        return;
+      }
+
+      tb.innerHTML = list.map(u => `
+        <tr>
+          <td class="py-2 px-3 font-bold text-gray-800">${u.unit}</td>
+          <td class="py-2 px-3 text-gray-600">${u.koordinator}</td>
+          <td class="py-2 px-3 font-semibold">${u.status}</td>
+          <td class="py-2 px-3 text-right">
+            <button onclick="approveAllUnitAdmin('${u.unit}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-semibold">Terima Satu Unit</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function approveAllUnitAdmin(unit) {
+      const bln = parseInt(document.getElementById('admJadwalBln').value, 10);
+      const thn = parseInt(document.getElementById('admJadwalThn').value, 10);
+      const tid = toastManager.show(`Menerima seluruh jadwal unit ${unit}...`);
+      const res = await gasApi('approveJadwalUnitAdmin', { bln, thn, unit });
+      toastManager.finish(tid, res.success, res.message);
+      if (res && res.success) {
+        loadDraftAllUnitsAdmin();
+        loadDraftPeroranganAdmin();
+        loadAdminJadwal();
+      }
     }
 
     async function simpanAdminJadwal() {
@@ -2370,14 +2567,41 @@
     // ========================================================================
     function switchMonTab(tab) {
       const isHarian = tab === 'harian';
+      const isPer = tab === 'perorangan';
+      const isTukar = tab === 'tukar';
+
       document.getElementById('monPanelHarian').classList.toggle('hidden', !isHarian);
-      document.getElementById('monPanelPerorangan').classList.toggle('hidden', isHarian);
-      document.getElementById('tabMonHarian').className = isHarian
-        ? 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600'
-        : 'pb-3 text-sm font-medium text-gray-500 hover:text-gray-700';
-      document.getElementById('tabMonPerorangan').className = !isHarian
-        ? 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600'
-        : 'pb-3 text-sm font-medium text-gray-500 hover:text-gray-700';
+      document.getElementById('monPanelPerorangan').classList.toggle('hidden', !isPer);
+      document.getElementById('monPanelTukar').classList.toggle('hidden', !isTukar);
+
+      const activeCls = 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600';
+      const idleCls = 'pb-3 text-sm font-medium text-gray-500 hover:text-gray-700';
+      document.getElementById('tabMonHarian').className = isHarian ? activeCls : idleCls;
+      document.getElementById('tabMonPerorangan').className = isPer ? activeCls : idleCls;
+      document.getElementById('tabMonTukar').className = isTukar ? activeCls : idleCls;
+
+      if (isTukar) loadAllTukarShiftAdmin();
+    }
+
+    async function loadAllTukarShiftAdmin() {
+      const list = await gasApi('getAllTukarShiftAdmin');
+      const tb = document.getElementById('tbMonTukarAll');
+      if (!tb) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-gray-400">Belum ada riwayat tukar/ganti shift.</td></tr>';
+        return;
+      }
+      tb.innerHTML = list.map(x => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-2.5 px-4 font-mono">${x.dibuat}</td>
+          <td class="py-2.5 px-4 font-bold">${x.jenis}</td>
+          <td class="py-2.5 px-4">${x.pengusul}</td>
+          <td class="py-2.5 px-4">${x.penerima}</td>
+          <td class="py-2.5 px-4">Tgl ${x.tglSaya} (${x.shiftSaya}) ↔ Tgl ${x.tglTarget} (${x.shiftTarget || 'Libur'})</td>
+          <td class="py-2.5 px-4 font-bold">${x.status}</td>
+          <td class="py-2.5 px-4 text-gray-500">${x.alasan || '-'}</td>
+        </tr>
+      `).join('');
     }
 
     async function loadMonitoringHarian() {
@@ -2539,12 +2763,61 @@
     }
 
     // ========================================================================
-    // LAPORAN REKAPITULASI BULANAN & EXPORT EXCEL
+    // LAPORAN REKAPITULASI BULANAN, MATRIKS HARIAN, WAKTU, APEL & EXPORT EXCEL
     // ========================================================================
+    function switchLapTab(tab) {
+      const panels = {
+        rekap: 'lapPanelRekap',
+        matriksStatus: 'lapPanelMatriksStatus',
+        matriksWaktu: 'lapPanelMatriksWaktu',
+        matriksApel: 'lapPanelMatriksApel'
+      };
+      const tabs = {
+        rekap: 'tabLapRekap',
+        matriksStatus: 'tabLapMatriksStatus',
+        matriksWaktu: 'tabLapMatriksWaktu',
+        matriksApel: 'tabLapMatriksApel'
+      };
+
+      Object.keys(panels).forEach(k => {
+        document.getElementById(panels[k]).classList.toggle('hidden', k !== tab);
+        document.getElementById(tabs[k]).className = (k === tab)
+          ? 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600'
+          : 'pb-3 text-sm font-medium text-gray-500 hover:text-gray-700';
+      });
+    }
+
+    function filterTabelLaporan() {
+      const q = (document.getElementById('cariLaporanNama')?.value || '').toLowerCase().trim();
+      ['tbLaporan', 'tbodyMatriksStatus', 'tbodyMatriksWaktu', 'tbodyMatriksApel'].forEach(tbId => {
+        const tb = document.getElementById(tbId);
+        if (!tb) return;
+        const rows = tb.getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+          if (rows[i].getElementsByTagName('td').length < 2) continue;
+          const txt = (rows[i].textContent || '').toLowerCase();
+          rows[i].style.display = txt.includes(q) ? '' : 'none';
+        }
+      });
+    }
+
+    function singkatStatusMatriks(status) {
+      if (status === 'Hadir' || status === 'Masuk') return { code: 'H', cls: 'bg-green-100 text-green-800 font-bold' };
+      if (status === 'Dinas Luar') return { code: 'DL', cls: 'bg-blue-100 text-blue-800 font-bold' };
+      if (status === 'Izin') return { code: 'I', cls: 'bg-amber-100 text-amber-800 font-bold' };
+      if (status === 'Cuti') return { code: 'C', cls: 'bg-amber-100 text-amber-800 font-bold' };
+      if (status === 'Sakit') return { code: 'S', cls: 'bg-purple-100 text-purple-800 font-bold' };
+      if (status === 'Alpa') return { code: 'A', cls: 'bg-red-100 text-red-800 font-bold' };
+      if (status === 'Lepas Piket' || status === 'Libur Piket') return { code: 'LP', cls: 'bg-teal-100 text-teal-800 font-bold' };
+      if (status === 'Libur') return { code: 'L', cls: 'bg-gray-100 text-gray-400' };
+      return { code: '-', cls: 'text-gray-300' };
+    }
+
     async function loadLaporanBulanan() {
       const bulan = parseInt(document.getElementById('lapBln').value, 10);
       const tahun = parseInt(document.getElementById('lapThn').value, 10);
-      const tid = toastManager.show('Menghitung rekapitulasi laporan...');
+      const jHari = new Date(tahun, bulan, 0).getDate();
+      const tid = toastManager.show('Menghitung rekapitulasi & matriks laporan...');
 
       const raw = await gasApi('getLaporanMentah', { bulan, tahun }, { timeoutMs: 25000 });
       toastManager.dismiss(tid);
@@ -2559,10 +2832,22 @@
         if (!rekapMap[r.nip]) {
           rekapMap[r.nip] = {
             nip: r.nip, nama: r.nama, hKerja: 0, hadir: 0, dinas: 0,
-            izin: 0, sakit: 0, alpa: 0, apCount: 0, tCount: 0, telat: 0, cepat: 0
+            izin: 0, sakit: 0, alpa: 0, apCount: 0, tCount: 0, telat: 0, cepat: 0,
+            days: {}
           };
         }
         const m = rekapMap[r.nip];
+        const dayNum = parseInt((r.tgl || '').substring(8, 10), 10);
+        if (!isNaN(dayNum)) {
+          m.days[dayNum] = {
+            status: r.status,
+            shift: r.shift,
+            masuk: r.masuk || '-',
+            pulang: r.pulang || '-',
+            apel: r.apel || '-'
+          };
+        }
+
         if (r.status !== 'Libur') m.hKerja++;
         if (r.status === 'Hadir' || r.status === 'Masuk') m.hadir++;
         else if (r.status === 'Dinas Luar') m.dinas++;
@@ -2576,7 +2861,10 @@
         m.cepat += parseInt(r.cepat || 0, 10);
       });
 
-      cachedLaporanData = Object.values(rekapMap).sort((a, b) => a.nama.localeCompare(b.nama));
+      const sortedList = Object.values(rekapMap).sort((a, b) => a.nama.localeCompare(b.nama));
+      cachedLaporanData = sortedList.map(({ days, ...rest }) => rest);
+
+      // 1. Render Rekap Ringkasan
       const tb = document.getElementById('tbLaporan');
       tb.innerHTML = cachedLaporanData.map(x => `
         <tr class="hover:bg-gray-50">
@@ -2593,6 +2881,86 @@
           <td class="py-2.5 px-3 text-center">${x.cepat}</td>
         </tr>
       `).join('');
+
+      // Header Tanggal 1..jHari untuk ketiga Matriks
+      let dayHeaders = '';
+      for (let d = 1; d <= jHari; d++) {
+        dayHeaders += `<th class="py-2 px-1.5 text-center border-l border-gray-200 min-w-[34px]">${d}</th>`;
+      }
+      document.getElementById('theadMatriksStatus').innerHTML = `<tr><th class="py-2.5 px-3 sticky-col min-w-[170px]">Nama Karyawan</th>${dayHeaders}<th class="py-2.5 px-2 text-center border-l">H</th><th class="py-2.5 px-2 text-center">I/S/DL</th><th class="py-2.5 px-2 text-center">A</th></tr>`;
+      document.getElementById('theadMatriksWaktu').innerHTML = `<tr><th class="py-2.5 px-3 sticky-col min-w-[170px]">Nama Karyawan</th>${dayHeaders}</tr>`;
+      document.getElementById('theadMatriksApel').innerHTML = `<tr><th class="py-2.5 px-3 sticky-col min-w-[170px]">Nama Karyawan</th>${dayHeaders}<th class="py-2.5 px-2 text-center border-l text-green-700">Ap</th><th class="py-2.5 px-2 text-center text-red-700">T</th></tr>`;
+
+      cachedMatriksStatusRows = [];
+      cachedMatriksWaktuRows = [];
+      cachedMatriksApelRows = [];
+
+      let htmlStatus = '';
+      let htmlWaktu = '';
+      let htmlApel = '';
+
+      sortedList.forEach(emp => {
+        const rowExpStatus = { Nama: emp.nama, NIP: emp.nip };
+        const rowExpWaktu = { Nama: emp.nama, NIP: emp.nip };
+        const rowExpApel = { Nama: emp.nama, NIP: emp.nip };
+
+        let tdsStatus = '';
+        let tdsWaktu = '';
+        let tdsApel = '';
+
+        for (let d = 1; d <= jHari; d++) {
+          const info = emp.days[d];
+          if (!info) {
+            tdsStatus += `<td class="p-1 text-center border-l border-gray-100 text-gray-300">-</td>`;
+            tdsWaktu += `<td class="p-1 text-center border-l border-gray-100 text-gray-300">-</td>`;
+            tdsApel += `<td class="p-1 text-center border-l border-gray-100 text-gray-300">-</td>`;
+            rowExpStatus[`Tgl_${d}`] = '-';
+            rowExpWaktu[`Tgl_${d}`] = '-';
+            rowExpApel[`Tgl_${d}`] = '-';
+            continue;
+          }
+
+          // Matriks Status
+          const stObj = singkatStatusMatriks(info.status);
+          tdsStatus += `<td class="p-1 text-center border-l border-gray-100 ${stObj.cls}" title="${info.status} (${info.shift || '-'})">${stObj.code}</td>`;
+          rowExpStatus[`Tgl_${d}`] = stObj.code;
+
+          // Matriks Waktu (Masuk - Pulang)
+          const msk = (info.masuk && info.masuk !== '-') ? info.masuk.substring(0, 5) : '';
+          const plg = (info.pulang && info.pulang !== '-') ? info.pulang.substring(0, 5) : '';
+          const wktLabel = (msk || plg) ? `${msk || '--:--'}<br>${plg || '--:--'}` : stObj.code;
+          const wktExp = (msk || plg) ? `${msk || '--:--'} - ${plg || '--:--'}` : stObj.code;
+          tdsWaktu += `<td class="p-1 text-center border-l border-gray-100 font-mono text-[10px] leading-tight whitespace-nowrap">${wktLabel}</td>`;
+          rowExpWaktu[`Tgl_${d}`] = wktExp;
+
+          // Matriks Apel (Ap / T)
+          const apVal = info.apel || '-';
+          let apCls = 'text-gray-300';
+          if (apVal === 'Ap') apCls = 'bg-green-100 text-green-800 font-bold';
+          else if (apVal === 'T') apCls = 'bg-red-100 text-red-800 font-bold';
+          tdsApel += `<td class="p-1 text-center border-l border-gray-100 ${apCls}">${apVal}</td>`;
+          rowExpApel[`Tgl_${d}`] = apVal;
+        }
+
+        rowExpStatus.Total_Hadir = emp.hadir;
+        rowExpStatus.Total_Izin_Sakit_DL = emp.izin + emp.sakit + emp.dinas;
+        rowExpStatus.Total_Alpa = emp.alpa;
+        rowExpApel.Total_Ap = emp.apCount;
+        rowExpApel.Total_T = emp.tCount;
+
+        cachedMatriksStatusRows.push(rowExpStatus);
+        cachedMatriksWaktuRows.push(rowExpWaktu);
+        cachedMatriksApelRows.push(rowExpApel);
+
+        htmlStatus += `<tr class="hover:bg-gray-50"><td class="py-2 px-3 sticky-col font-semibold whitespace-nowrap">${emp.nama}</td>${tdsStatus}<td class="p-1 text-center border-l font-bold text-green-700">${emp.hadir}</td><td class="p-1 text-center font-bold text-amber-700">${emp.izin + emp.sakit + emp.dinas}</td><td class="p-1 text-center font-bold text-red-700">${emp.alpa}</td></tr>`;
+        htmlWaktu += `<tr class="hover:bg-gray-50"><td class="py-2 px-3 sticky-col font-semibold whitespace-nowrap">${emp.nama}</td>${tdsWaktu}</tr>`;
+        htmlApel += `<tr class="hover:bg-gray-50"><td class="py-2 px-3 sticky-col font-semibold whitespace-nowrap">${emp.nama}</td>${tdsApel}<td class="p-1 text-center border-l font-bold text-green-700">${emp.apCount}</td><td class="p-1 text-center font-bold text-red-700">${emp.tCount}</td></tr>`;
+      });
+
+      document.getElementById('tbodyMatriksStatus').innerHTML = htmlStatus || '<tr><td class="text-center py-8 text-gray-400">Tidak ada data.</td></tr>';
+      document.getElementById('tbodyMatriksWaktu').innerHTML = htmlWaktu || '<tr><td class="text-center py-8 text-gray-400">Tidak ada data.</td></tr>';
+      document.getElementById('tbodyMatriksApel').innerHTML = htmlApel || '<tr><td class="text-center py-8 text-gray-400">Tidak ada data.</td></tr>';
+      filterTabelLaporan();
     }
 
     function exportLaporanExcel() {
@@ -2602,10 +2970,20 @@
       }
       const bulan = NAMA_BULAN[parseInt(document.getElementById('lapBln').value, 10)];
       const tahun = document.getElementById('lapThn').value;
-      const ws = XLSX.utils.json_to_sheet(cachedLaporanData);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Absensi');
-      XLSX.writeFile(wb, `Laporan_Absensi_${bulan}_${tahun}.xlsx`);
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cachedLaporanData), '1_Rekap_Ringkasan');
+      if (cachedMatriksStatusRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cachedMatriksStatusRows), '2_Matriks_Status');
+      }
+      if (cachedMatriksWaktuRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cachedMatriksWaktuRows), '3_Matriks_Waktu');
+      }
+      if (cachedMatriksApelRows.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cachedMatriksApelRows), '4_Matriks_Apel');
+      }
+
+      XLSX.writeFile(wb, `Laporan_Lengkap_Absensi_${bulan}_${tahun}.xlsx`);
     }
 
     // ========================================================================
