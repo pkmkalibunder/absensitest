@@ -115,6 +115,22 @@
               </select>
            </div>
         </div>
+        <div class="grid grid-cols-2 gap-4">
+           <div>
+              <label class="block text-xs font-bold mb-1 text-gray-600">Tugas Apel</label>
+              <select id="editKarTugasApel" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                 <option value="">Tidak Ada</option>
+                 <option value="Pemimpin">Pemimpin</option>
+                 <option value="Pembina">Pembina</option>
+              </select>
+           </div>
+           <div>
+              <label class="block text-xs font-bold mb-1 text-gray-600">Ruang Bertugas</label>
+              <select id="editKarRuang" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                 <option value="">Pilih Ruangan...</option>
+              </select>
+           </div>
+        </div>
         <div>
            <label class="block text-xs font-bold mb-1 text-gray-600">Password Baru <span class="text-[10px] font-normal text-red-400 italic">(Kosongkan jika tidak ingin diubah)</span></label>
            <input type="text" id="editKarPass" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ketik sandi baru disini...">
@@ -378,8 +394,17 @@
               <p class="text-xs text-yellow-600 font-bold uppercase">Tanggal Shift Aktif</p>
               <div id="txtTanggalShiftMasuk" class="text-sm font-bold text-gray-800">Memuat info shift...</div>
             </div>
-            <p class="text-sm text-gray-600 mb-4">Anda dalam status pending. Silahkan konfirmasi lokasi Anda.</p>
-            <div class="space-y-4">
+            
+            <!-- Tombol Trigger Awal -->
+            <div id="wrapTriggerKonfirmasi">
+              <p class="text-sm text-gray-600 mb-4">Anda dalam status pending. Klik tombol di bawah untuk memulai konfirmasi kehadiran & mengambil foto selfie.</p>
+              <button type="button" onclick="mulaiKonfirmasiKedatangan()" class="bg-yellow-500 text-white px-4 py-3 rounded-lg font-bold w-full hover:bg-yellow-600 transition shadow-md flex justify-center items-center gap-2">
+                <i data-lucide="camera" class="w-5 h-5"></i> Mulai Konfirmasi Kedatangan
+              </button>
+            </div>
+
+            <!-- Form Pemilihan Ruangan & Preview Foto (Muncul setelah tombol ditekan) -->
+            <div id="wrapFormKonfirmasi" class="space-y-4 hidden-view">
               <div>
                 <label class="block text-sm font-medium mb-1">Pilih Lokasi</label>
                 <select id="kfpJenisLokasi" class="w-full p-2 border rounded" onchange="toggleRuangan(this.value)">
@@ -402,11 +427,11 @@
                       <input type="file" id="cameraInputMasuk" accept="image/*" class="hidden" onchange="handlePhotoCapture(this, 'previewMasuk', 'fotoBase64Masuk')">
                       <img id="previewMasuk" class="w-full max-w-[150px] rounded mx-auto hidden mt-1 border border-gray-300" />
                       <input type="hidden" id="fotoBase64Masuk">
-                      <button type="button" onclick="openLiveCamera('previewMasuk', 'fotoBase64Masuk')" class="bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded font-bold text-xs w-full hover:bg-blue-200 mt-2 flex justify-center items-center gap-1 shadow-sm transition"><i data-lucide="camera" class="w-4 h-4"></i> Buka Kamera</button>
+                      <button type="button" onclick="openLiveCamera('previewMasuk', 'fotoBase64Masuk')" class="bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded font-bold text-xs w-full hover:bg-blue-200 mt-2 flex justify-center items-center gap-1 shadow-sm transition"><i data-lucide="camera" class="w-4 h-4"></i> Foto Ulang / Buka Kamera</button>
                   </div>
               </div>
 
-              <button id="btnKonfirmasiMasuk" onclick="submitKonfirmasiMasuk()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold w-full hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed">Konfirmasi Masuk</button>
+              <button id="btnKonfirmasiMasuk" onclick="submitKonfirmasiMasuk()" class="bg-green-600 text-white px-4 py-2.5 rounded-lg font-bold w-full hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md">Kirim Konfirmasi Masuk</button>
             </div>
           </div>
 
@@ -960,7 +985,7 @@
         <section id="secAdminKaryawan" class="hidden-view space-y-6">
           <div class="bg-white p-6 rounded-xl shadow-sm">
             <h2 class="text-xl font-bold mb-4">Kelola Data Pengguna / Karyawan</h2>
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
               <input type="text" id="akNip" placeholder="NIP" class="p-2 border rounded">
               <input type="text" id="akNama" placeholder="Nama Lengkap" class="p-2 border rounded">
               <input type="password" id="akPass" placeholder="Password" class="p-2 border rounded">
@@ -982,13 +1007,21 @@
                 <option value="Bidan Desa">Bidan Desa</option>
                 <option value="Pendaftaran">Pendaftaran</option>
               </select>
+              <select id="akTugasApel" class="p-2 border rounded">
+                <option value="">Tugas Apel (Opsional)...</option>
+                <option value="Pemimpin">Pemimpin</option>
+                <option value="Pembina">Pembina</option>
+              </select>
+              <select id="akRuang" class="p-2 border rounded md:col-span-2">
+                <option value="">Pilih Ruang Bertugas (Opsional)...</option>
+              </select>
             </div>
             <p class="text-xs text-gray-500 mb-4">* Pastikan memilih Unit yang sesuai, khusus untuk role <span class="font-bold text-gray-700">Koordinator</span>, ia akan mengelola unit tersebut.</p>
             <button onclick="simpanKaryawan()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700">Simpan Pengguna</button>
           </div>
           <div class="bg-white p-6 rounded-xl shadow-sm table-container">
             <table class="w-full text-sm border text-left">
-              <thead class="bg-gray-100"><tr><th class="p-2">NIP</th><th class="p-2">Nama</th><th class="p-2">Role</th><th class="p-2">Unit</th><th class="p-2 text-center">Aksi</th></tr></thead>
+              <thead class="bg-gray-100"><tr><th class="p-2">NIP</th><th class="p-2">Nama</th><th class="p-2">Role</th><th class="p-2">Unit</th><th class="p-2">Tugas Apel</th><th class="p-2">Ruang Bertugas</th><th class="p-2 text-center">Aksi</th></tr></thead>
               <tbody id="tbKaryawan" class="divide-y"></tbody>
             </table>
           </div>
@@ -1367,7 +1400,7 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (AUTO-RETRY + ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzpkZOc08jhkxpjzh68dk_rhWOoHzvCXw0DfnH4J6LGaD7etwOW9H_ARrML_nY0yvGsXQ/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwVOWdJYESj1k00g1ykicKnNUFxolWSbhbr3J0Bbxd8iomz0K1kCvv6xLZ6KOF0RytvfQ/exec';
 
     async function gasApi(action, params = {}, retries = 2) {
       for (let attempt = 0; attempt <= retries; attempt++) {
@@ -1736,7 +1769,7 @@
         if (cachedSettings) {
           globalRuangan = cachedSettings.ruangan;
           globalLokasi = cachedSettings.lokasi;
-          document.getElementById('kfpRuangan').innerHTML = cachedSettings.ruangan.map(r => `<option value="${r}">${r}</option>`).join('');
+          populateDropdownRuangan(cachedSettings.ruangan);
           startRealtimeUpdates();
         }
 
@@ -1745,7 +1778,7 @@
           clientCache.set('app_settings', s);
           globalRuangan = s.ruangan;
           globalLokasi = s.lokasi; 
-          document.getElementById('kfpRuangan').innerHTML = s.ruangan.map(r => `<option value="${r}">${r}</option>`).join('');
+          populateDropdownRuangan(s.ruangan);
           startRealtimeUpdates(); 
         });
         
@@ -1770,6 +1803,13 @@
         
         let target = localStorage.getItem('activeSection') || 'secLaporan';
         if(!['secLaporan', 'secScanner', 'secAdminMonitor', 'secAdminKaryawan', 'secPengajuan', 'secAdminShift', 'secAdminJadwal', 'secSetting', 'secAdminSapaan', 'secProfil'].includes(target)) target = 'secLaporan';
+        
+        gasApi('getSettings').then(s => {
+          if(s && s.ruangan) {
+            globalRuangan = s.ruangan;
+            populateDropdownRuangan(s.ruangan);
+          }
+        });
         showSection(target);
 
       } else if (role === 'Scanner') {
@@ -1777,6 +1817,44 @@
         showSection('secScanner');
       }
       lucide.createIcons();
+    }
+
+    function populateDropdownRuangan(ruanganList) {
+      const kfpSel = document.getElementById('kfpRuangan');
+      if (kfpSel) {
+        kfpSel.innerHTML = ruanganList.map(r => `<option value="${r}">${r}</option>`).join('');
+        if (currentUser && currentUser.ruangBertugas && ruanganList.includes(currentUser.ruangBertugas)) {
+          kfpSel.value = currentUser.ruangBertugas;
+        }
+      }
+      const akRuang = document.getElementById('akRuang');
+      if (akRuang) {
+        akRuang.innerHTML = `<option value="">Pilih Ruang Bertugas (Opsional)...</option>` + ruanganList.map(r => `<option value="${r}">${r}</option>`).join('');
+      }
+      const editRuang = document.getElementById('editKarRuang');
+      if (editRuang) {
+        editRuang.innerHTML = `<option value="">Pilih Ruangan...</option>` + ruanganList.map(r => `<option value="${r}">${r}</option>`).join('');
+      }
+    }
+
+    function mulaiKonfirmasiKedatangan() {
+      document.getElementById('wrapTriggerKonfirmasi').classList.add('hidden-view');
+      document.getElementById('wrapFormKonfirmasi').classList.remove('hidden-view');
+      
+      // Set default ruangan sesuai ruang bertugas user
+      const kfpSel = document.getElementById('kfpRuangan');
+      if (kfpSel && currentUser && currentUser.ruangBertugas) {
+        for (let i = 0; i < kfpSel.options.length; i++) {
+          if (kfpSel.options[i].value === currentUser.ruangBertugas) {
+            kfpSel.selectedIndex = i;
+            break;
+          }
+        }
+      }
+      
+      checkButtonRadiusState();
+      // Langsung buka kamera selfie
+      openLiveCamera('previewMasuk', 'fotoBase64Masuk');
     }
 
     function loadProfil() {
@@ -1876,7 +1954,7 @@
                 btnMasuk.disabled = !validMasuk;
                 if (!validMasuk) btnMasuk.classList.add('opacity-50', 'cursor-not-allowed');
                 else btnMasuk.classList.remove('opacity-50', 'cursor-not-allowed');
-                btnMasuk.innerHTML = "Konfirmasi Masuk";
+                btnMasuk.innerHTML = "Kirim Konfirmasi Masuk";
             }
         }
         
@@ -1925,6 +2003,11 @@
         if(status === 'Pending') {
           badge.className = "inline-block px-4 py-2 rounded-full text-gray-800 font-bold bg-yellow-400";
           document.getElementById('panelKonfirmasi').classList.remove('hidden-view');
+          // Reset state tampilan konfirmasi ke tombol awal jika belum difoto
+          if (!document.getElementById('fotoBase64Masuk').value) {
+            document.getElementById('wrapTriggerKonfirmasi').classList.remove('hidden-view');
+            document.getElementById('wrapFormKonfirmasi').classList.add('hidden-view');
+          }
           checkButtonRadiusState(); 
         }
         if(status === 'Masuk') {
@@ -2202,17 +2285,19 @@
             jenisLokasi: jenis, ruangan: ruang, ketLuar: ket, fotoData: fotoData 
          }).then(res => {
              toastManager.finish(tid, res.success, res.message);
-             btn.disabled = false; btn.innerHTML = "Konfirmasi Masuk";
+             btn.disabled = false; btn.innerHTML = "Kirim Konfirmasi Masuk";
              if(res.success) {
                 document.getElementById('fotoBase64Masuk').value = "";
                 document.getElementById('previewMasuk').classList.add('hidden');
+                document.getElementById('wrapTriggerKonfirmasi').classList.remove('hidden-view');
+                document.getElementById('wrapFormKonfirmasi').classList.add('hidden-view');
                 clientCache.clearAll(); // Hapus cache lama agar data baru muncul
                 loadStatusBeranda(true);
              }
          });
       }, err => { 
           toastManager.finish(tid, false, "Gagal akses GPS. Pastikan GPS menyala dan diizinkan."); 
-          btn.disabled = false; btn.innerHTML = "Konfirmasi Masuk";
+          btn.disabled = false; btn.innerHTML = "Kirim Konfirmasi Masuk";
       }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
@@ -2639,21 +2724,105 @@
     }
 
     function loadDataKaryawan() {
-       document.getElementById('tbKaryawan').innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500"><div class="loader mr-2"></div> Memuat data karyawan...</td></tr>`;
+       document.getElementById('tbKaryawan').innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500"><div class="loader mr-2"></div> Memuat data karyawan...</td></tr>`;
        gasApi('getUsersAdmin').then(list => {
           if(!list || list.success === false) return;
-          document.getElementById('tbKaryawan').innerHTML = list.map(u => `
+          document.getElementById('tbKaryawan').innerHTML = list.map(u => {
+            let tugasBadge = u.tugasApel ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold">${u.tugasApel}</span>` : '-';
+            return `
             <tr class="hover:bg-gray-50">
               <td class="p-2">${u.nip}</td>
               <td class="p-2 font-medium">${u.nama}</td>
               <td class="p-2"><span class="px-2 py-0.5 rounded bg-gray-100 text-xs">${u.role}</span></td>
               <td class="p-2 font-bold text-gray-600">${u.unit || '-'}</td>
+              <td class="p-2">${tugasBadge}</td>
+              <td class="p-2 text-gray-700">${u.ruangBertugas || '-'}</td>
               <td class="p-2 text-center space-x-2">
-                <button onclick="bukaEditKaryawan('${u.nip}', '${u.nama.replace(/'/g, "\\'")}', '${u.unit || ''}', '${u.role}')" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-bold transition text-xs"><i data-lucide="edit-2" class="w-3.5 h-3.5 inline"></i> Edit</button>
+                <button onclick="bukaEditKaryawan('${u.nip}', '${u.nama.replace(/'/g, "\\'")}', '${u.unit || ''}', '${u.role}', '${u.tugasApel || ''}', '${(u.ruangBertugas || '').replace(/'/g, "\\'")}')" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-bold transition text-xs"><i data-lucide="edit-2" class="w-3.5 h-3.5 inline"></i> Edit</button>
                 <button onclick="hapusKaryawan('${u.nip}')" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded font-bold transition text-xs"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i> Hapus</button>
               </td>
-            </tr>`).join('');
+            </tr>`;
+          }).join('');
           lucide.createIcons();
+       });
+    }
+
+    function bukaEditKaryawan(nip, nama, unit, role, tugasApel, ruangBertugas) {
+       document.getElementById('editKarNipLama').value = nip;
+       document.getElementById('editKarNip').value = nip;
+       document.getElementById('editKarNama').value = nama;
+       document.getElementById('editKarPass').value = ''; 
+       
+       const selUnit = document.getElementById('editKarUnit');
+       const opsiUnitAdmin = document.getElementById('akUnit').innerHTML;
+       selUnit.innerHTML = opsiUnitAdmin;
+       selUnit.value = unit;
+
+       document.getElementById('editKarRole').value = role;
+       document.getElementById('editKarTugasApel').value = tugasApel || '';
+       
+       const selRuang = document.getElementById('editKarRuang');
+       if (globalRuangan && globalRuangan.length > 0) {
+          selRuang.innerHTML = `<option value="">Pilih Ruangan...</option>` + globalRuangan.map(r => `<option value="${r}">${r}</option>`).join('');
+       }
+       selRuang.value = ruangBertugas || '';
+
+       const overlay = document.getElementById('modalEditKaryawan');
+       const box = document.getElementById('boxEditKaryawan');
+       overlay.classList.remove('hidden-view');
+       setTimeout(() => { box.classList.remove('scale-95', 'opacity-0'); box.classList.add('scale-100', 'opacity-100'); }, 20);
+    }
+
+    function tutupEditKaryawan() {
+       const overlay = document.getElementById('modalEditKaryawan');
+       const box = document.getElementById('boxEditKaryawan');
+       box.classList.remove('scale-100', 'opacity-100'); box.classList.add('scale-95', 'opacity-0');
+       setTimeout(() => { overlay.classList.add('hidden-view'); }, 200);
+    }
+
+    function simpanEditKaryawan() {
+       const nipLama = document.getElementById('editKarNipLama').value;
+       const payload = {
+          nip: document.getElementById('editKarNip').value.trim(),
+          nama: document.getElementById('editKarNama').value.trim(),
+          unit: document.getElementById('editKarUnit').value,
+          role: document.getElementById('editKarRole').value,
+          tugasApel: document.getElementById('editKarTugasApel').value,
+          ruangBertugas: document.getElementById('editKarRuang').value,
+          pass: document.getElementById('editKarPass').value
+       };
+
+       if (!payload.nip || !payload.nama) return alert('NIP dan Nama Lengkap tidak boleh kosong!');
+
+       let tid = toastManager.show('Menyimpan perubahan data...');
+       gasApi('editUserAdmin', { nipLama: nipLama, payload: payload }).then(res => {
+          toastManager.finish(tid, res.success, res.message);
+          if(res.success) { tutupEditKaryawan(); loadDataKaryawan(); }
+       });
+    }
+
+    function simpanKaryawan() {
+       const nip = document.getElementById('akNip').value;
+       const nama = document.getElementById('akNama').value;
+       const pass = document.getElementById('akPass').value;
+       const role = document.getElementById('akRole').value;
+       const unit = document.getElementById('akUnit').value;
+       const tugasApel = document.getElementById('akTugasApel').value;
+       const ruangBertugas = document.getElementById('akRuang').value;
+       
+       if(!nip || !nama || !pass) return alert('Lengkapi NIP, Nama, dan Password!');
+       if(role === 'Koordinator' && !unit) return alert('Wajib memilih Unit untuk role Koordinator!');
+       
+       let tid = toastManager.show("Menyimpan User...");
+       gasApi('saveUserAdmin', { nip: nip, pass: pass, nama: nama, role: role, unit: unit, tugasApel: tugasApel, ruangBertugas: ruangBertugas }).then(() => { 
+          toastManager.finish(tid, true, "User Disimpan!");
+          loadDataKaryawan(); 
+          document.getElementById('akNip').value=''; 
+          document.getElementById('akNama').value=''; 
+          document.getElementById('akPass').value=''; 
+          document.getElementById('akUnit').value='';
+          document.getElementById('akTugasApel').value='';
+          document.getElementById('akRuang').value='';
        });
     }
 
