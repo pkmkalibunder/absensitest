@@ -117,9 +117,7 @@
            </div>
            <div>
               <label class="block text-xs font-bold mb-1 text-gray-600">Ruang Bertugas (Kolom G)</label>
-              <select id="editKarRuang" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                <option value="">-- Pilih Ruang Bertugas --</option>
-              </select>
+              <input type="text" id="editKarRuang" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Misal: Poli Umum">
            </div>
         </div>
         <div>
@@ -1074,9 +1072,7 @@
                 <option value="Pendaftaran">Pendaftaran</option>
               </select>
               <input type="text" id="akTugasApel" placeholder="Tugas Apel (Kolom F)" class="p-2 border rounded">
-              <select id="akRuangBertugas" class="p-2 border rounded bg-white">
-                <option value="">Pilih Ruang Bertugas (Kolom G)...</option>
-              </select>
+              <input type="text" id="akRuangBertugas" placeholder="Ruang Bertugas (Kolom G)" class="p-2 border rounded">
               <div class="flex items-center gap-2">
                 <input type="hidden" id="akFaceDescriptor">
                 <button type="button" onclick="openEnrollFace('akFaceDescriptor', 'akFaceStatus')" class="bg-purple-100 text-purple-700 border border-purple-200 px-3 py-2 rounded text-xs font-bold hover:bg-purple-200 w-full">Rekam Wajah</button>
@@ -1484,9 +1480,7 @@
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-1">Ruang Bertugas (Kolom G)</label>
-                  <select id="profRuangBertugas" class="w-full p-2 border rounded bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                    <option value="">-- Pilih Ruang Bertugas --</option>
-                  </select>
+                  <input type="text" id="profRuangBertugas" class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Masukkan ruang bertugas">
                 </div>
               </div>
               <div class="bg-gray-50 p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3">
@@ -1525,7 +1519,7 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxRHeb1I2ojceCIEHCbbWc7BWZuCnz3X0kNoFH5PGwuqsizEQBPmwx7Xh6JpAHQHn3g/exec'; // Pastikan URL Anda benar
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwhxvCB4uBFamuL6zs3sxx9VkKLAfXh_e9msH1zGoMYBwzI10IWSWuFa_kA2jWymyNO/exec'; // Pastikan URL Anda benar
 
     async function gasApi(action, params = {}) {
       // Buat controller untuk membatasi waktu loading (Timeout 15 detik)
@@ -1867,9 +1861,12 @@
         
         nav.innerHTML += createMenu('user', 'Profil', 'secProfil');
         
-        ensureRuanganLoaded(true).then(() => {
-          syncAllRuanganDropdowns();
-          startRealtimeUpdates();
+        gasApi('getSettings').then(s => {
+          if(!s) return;
+          globalRuangan = s.ruangan;
+          globalLokasi = s.lokasi; 
+          document.getElementById('kfpRuangan').innerHTML = s.ruangan.map(r => `<option value="${r}">${r}</option>`).join('');
+          startRealtimeUpdates(); 
         });
         
         let target = localStorage.getItem('activeSection') || 'secKarBeranda';
@@ -2041,10 +2038,6 @@
     }
 
     function loadProfil() {
-        ensureRuanganLoaded().then(() => {
-        populateRuanganSelect('profRuangBertugas', currentUser.ruangBertugas || '', '-- Pilih Ruang Bertugas --', true);
-      });
-
       document.getElementById('profNip').innerText = currentUser.nip;
       document.getElementById('profNama').innerText = currentUser.nama;
       document.getElementById('profRole').innerText = currentUser.role;
@@ -2200,8 +2193,8 @@
     // ==========================================
     function loadStatusBeranda() {
       // 1. Muat tabel bawah paralel (tanpa menunggu status)
-      loadDaftarKehadiranHariIni();  
-
+      loadDaftarKehadiranHariIni(); 
+      
       const badge = document.getElementById('statusAbsenBadge');
       badge.innerHTML = "Memuat... <div class='loader !w-3 !h-3 !border-2 !border-t-white inline-block ml-1'></div>";
       badge.className = "inline-block px-4 py-2 rounded-full text-white font-bold bg-gray-400";
@@ -2258,12 +2251,8 @@
               } else {
                   panelCatatan.classList.add('hidden-view');
               }
-          }   
-
-          ensureRuanganLoaded().then(() => {
-            populateRuanganSelect('kfpRuangan', (currentUser && currentUser.ruangBertugas) || '', '-- Pilih Ruangan --', false);
-          });
-
+          }
+          
           // --- PENGATURAN UI PANEL KONFIRMASI / PULANG ---
           if(status === 'Belum Scan' || status === 'Belum Konfirmasi') {
               badge.className = "inline-block px-4 py-2 rounded-full text-white font-bold bg-gray-500";
@@ -3460,10 +3449,6 @@
       gasApi('getUsersAdmin').then(data => {
         toastManager.finish(tid, true, "Selesai");
         let htmlContent = '';
-        globalUsersAdminData = data || [];
-        ensureRuanganLoaded().then(() => {
-          populateRuanganSelect('akRuangBertugas', '', 'Pilih Ruang Bertugas (Kolom G)...', true);
-        });
         data.forEach(d => { htmlContent += `
         <tr><td class="p-2">${d.nip}</td>
         <td class="p-2">${d.nama}</td>
@@ -3471,7 +3456,7 @@
         <td class="p-2">${d.unit || '-'}</td>
         <td class="p-2 text-center">
         <button onclick="hapusKaryawan('${d.nip}')" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-red-600 mr-1 shadow-sm">Hapus</button>
-        <button onclick="bukaEditKaryawan('${d.nip}')" class="bg-yellow-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-yellow-600 mr-1 shadow-sm">Edit</button>
+        <button onclick="bukaEditKaryawan('${d.nip}', '${d.nama}', '${d.unit}', '${d.role}')" class="bg-yellow-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-yellow-600 mr-1 shadow-sm">Edit</button>
         </td></tr>`; });
         tb.innerHTML = htmlContent;
       });
@@ -4995,36 +4980,25 @@ function downloadJadwalExcel() {
        }, 300);
     }
 
-    async function bukaEditKaryawan(nip) {
-        const userObj = globalUsersAdminData.find(u => u.nip === nip) || { nip: nip };
-        await ensureRuanganLoaded();
-
-        document.getElementById('editKarNipLama').value = userObj.nip || '';
-        document.getElementById('editKarNip').value = userObj.nip || '';
-        document.getElementById('editKarNama').value = userObj.nama || '';
-        document.getElementById('editKarRole').value = userObj.role || 'Karyawan';
-        document.getElementById('editKarPass').value = '';
-        if (document.getElementById('editKarTugasApel')) {
-            document.getElementById('editKarTugasApel').value = userObj.tugasApel || '';
-        }
-        if (document.getElementById('editKarFaceDescriptor')) {
-            document.getElementById('editKarFaceDescriptor').value = userObj.faceDescriptor || '';
-        }
-        if (document.getElementById('editKarFaceStatus')) {
-            document.getElementById('editKarFaceStatus').innerText = userObj.faceDescriptor
-              ? 'Data wajah sudah terdaftar'
-              : 'Belum ada data wajah';
-        }
-
+    function bukaEditKaryawan(nip, nama, unit, role) {
+        document.getElementById('editKarNipLama').value = nip;
+        document.getElementById('editKarNip').value = nip;
+        document.getElementById('editKarNama').value = nama;
+        document.getElementById('editKarRole').value = role;
+        document.getElementById('editKarPass').value = ''; // Selalu dikosongkan demi keamanan visual
+        
+        // Tarik pilihan Unit dari dropdown yang sudah ada (Form Tambah Karyawan)
         const selUnitEdit = document.getElementById('editKarUnit');
-        const selUnitAsli = document.getElementById('akUnit');
+        const selUnitAsli = document.getElementById('adKarUnit'); // Mengambil data dari form asli
+        
         if (selUnitAsli) {
             selUnitEdit.innerHTML = selUnitAsli.innerHTML;
+        } else {
+            selUnitEdit.innerHTML = `<option value="${unit}">${unit}</option>`;
         }
-        selUnitEdit.value = userObj.unit || '';
+        selUnitEdit.value = unit;
 
-        populateRuanganSelect('editKarRuang', userObj.ruangBertugas || '', '-- Pilih Ruang Bertugas --', true);
-
+        // Munculkan Pop-up
         const overlay = document.getElementById('modalEditKaryawan');
         const box = document.getElementById('boxEditKaryawan');
         overlay.classList.remove('hidden-view');
@@ -5049,10 +5023,7 @@ function downloadJadwalExcel() {
             nama: document.getElementById('editKarNama').value.trim(),
             unit: document.getElementById('editKarUnit').value,
             role: document.getElementById('editKarRole').value,
-            pass: document.getElementById('editKarPass').value.trim(),
-            tugasApel: document.getElementById('editKarTugasApel') ? document.getElementById('editKarTugasApel').value.trim() : '',
-            ruangBertugas: document.getElementById('editKarRuang') ? document.getElementById('editKarRuang').value.trim() : '',
-            faceDescriptor: document.getElementById('editKarFaceDescriptor') ? document.getElementById('editKarFaceDescriptor').value.trim() : ''
+            pass: document.getElementById('editKarPass').value.trim()
         };
 
         if(!payload.nip || !payload.nama) return alert('NIP dan Nama Lengkap wajib diisi!');
@@ -5061,13 +5032,9 @@ function downloadJadwalExcel() {
         gasApi('editUserAdmin', { nipLama: nipLama, payload: payload }).then(res => {
             toastManager.finish(tid, res.success, res.message);
             if(res.success) {
-                if (currentUser && currentUser.nip === nipLama && res.user) {
-                    currentUser = { ...currentUser, ...res.user };
-                    localStorage.setItem('absensiUser', JSON.stringify(currentUser));
-                    syncAllRuanganDropdowns();
-                }
                 tutupEditKaryawan();
-                if (typeof loadDataKaryawan === 'function') loadDataKaryawan();
+                // Reload data tabel karyawan
+                if (typeof loadAdminKaryawan === 'function') loadAdminKaryawan(); 
             }
         });
     }
@@ -5140,57 +5107,6 @@ function downloadJadwalExcel() {
             console.error("Terjadi kegagalan koneksi API Rekap: ", err);
         });
     }
-
-        async function ensureRuanganLoaded(forceRefresh = false) {
-      if (!forceRefresh && Array.isArray(globalRuangan) && globalRuangan.length > 0) {
-        return globalRuangan;
-      }
-      const s = await gasApi('getSettings');
-      if (s) {
-        globalRuangan = Array.isArray(s.ruangan) ? s.ruangan : [];
-        if (s.lokasi) globalLokasi = s.lokasi;
-      }
-      return globalRuangan;
-    }
-
-    function populateRuanganSelect(selectId, selectedValue = '', placeholderText = '-- Pilih Ruangan --', includeEmpty = false) {
-      const el = document.getElementById(selectId);
-      if (!el) return;
-
-      const rooms = Array.isArray(globalRuangan) ? [...globalRuangan] : [];
-      const cleanSelected = (selectedValue || '').trim();
-
-      let optionsHtml = '';
-      if (includeEmpty) {
-        optionsHtml += `<option value="">${placeholderText}</option>`;
-      }
-
-      if (cleanSelected && !rooms.includes(cleanSelected)) {
-        optionsHtml += `<option value="${cleanSelected}">${cleanSelected} (Di luar daftar seting)</option>`;
-      }
-
-      optionsHtml += rooms.map(r => `<option value="${r}">${r}</option>`).join('');
-      el.innerHTML = optionsHtml;
-
-      if (cleanSelected) {
-        el.value = cleanSelected;
-      } else if (includeEmpty) {
-        el.value = '';
-      } else if (rooms.length > 0) {
-        el.value = rooms[0];
-      }
-    }
-
-    function syncAllRuanganDropdowns() {
-      const ruangUser = (currentUser && currentUser.ruangBertugas) ? currentUser.ruangBertugas : '';
-      populateRuanganSelect('kfpRuangan', ruangUser, '-- Pilih Ruangan --', false);
-      populateRuanganSelect('akRuangBertugas', '', 'Pilih Ruang Bertugas (Kolom G)...', true);
-      populateRuanganSelect('profRuangBertugas', ruangUser, '-- Pilih Ruang Bertugas --', true);
-
-      const editVal = document.getElementById('editKarRuang') ? document.getElementById('editKarRuang').value : '';
-      populateRuanganSelect('editKarRuang', editVal, '-- Pilih Ruang Bertugas --', true);
-    }
-
 </script>
 </body>
 </html>
