@@ -454,6 +454,7 @@
                  <div id="jarakPuskesmas" class="text-lg font-bold text-gray-500">Menghitung...</div>
               </div>
             </div>
+            <p id="gpsRadiusWarning" class="hidden-view mt-3 text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
           </div>
           
           <div id="panelKonfirmasi" class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-500 hidden-view">
@@ -1704,6 +1705,8 @@
     let currentJarakGps = undefined; 
     let currentActiveShiftDate = null; 
     let isPengajuanLocked = false; 
+    let currentAbsenStatusState = null;
+    const MAX_RADIUS_METER = 100;
     window.globalShifts = [];
 
     lucide.createIcons();
@@ -2050,17 +2053,54 @@
       return Math.floor(R * c);
     }
 
+    function isRadiusValidForMasuk() {
+      const jenisLokasi = document.getElementById('kfpJenisLokasi')?.value || 'Dalam Gedung';
+      if (jenisLokasi === 'Luar Gedung') return true;
+      return currentJarakGps !== undefined && currentJarakGps <= MAX_RADIUS_METER;
+    }
+
+    function isRadiusValidForPulang() {
+      return currentJarakGps !== undefined && currentJarakGps <= MAX_RADIUS_METER;
+    }
+
     function checkButtonRadiusState() {
         const btnMasuk = document.getElementById('btnKonfirmasiMasuk');
         const btnPulang = document.getElementById('btnKonfirmasiPulang');
-        const jenisLokasi = document.getElementById('kfpJenisLokasi') ? document.getElementById('kfpJenisLokasi').value : 'Dalam Gedung';
-        
-        let validMasuk = false;
-        let validPulang = false;
+        const panelMasuk = document.getElementById('panelKonfirmasi');
+        const panelPulang = document.getElementById('panelPulang');
+        const warnEl = document.getElementById('gpsRadiusWarning');
 
-        if (currentJarakGps !== undefined) {
-            if (currentJarakGps <= 100) { validMasuk = true; validPulang = true; } 
-            else { if (jenisLokasi === 'Luar Gedung') validMasuk = true; }
+        const validMasuk = isRadiusValidForMasuk();
+        const validPulang = isRadiusValidForPulang();
+
+        // Kontrol visibilitas form sesuai status & radius GPS
+        if (panelMasuk) {
+          if (currentAbsenStatusState === 'Pending' && validMasuk) {
+            panelMasuk.classList.remove('hidden-view');
+          } else if (currentAbsenStatusState === 'Pending') {
+            panelMasuk.classList.add('hidden-view');
+          }
+        }
+
+        if (panelPulang) {
+          if (currentAbsenStatusState === 'Masuk' && validPulang) {
+            panelPulang.classList.remove('hidden-view');
+          } else if (currentAbsenStatusState === 'Masuk') {
+            panelPulang.classList.add('hidden-view');
+          }
+        }
+
+        if (warnEl) {
+          const needCheck = currentAbsenStatusState === 'Pending' || currentAbsenStatusState === 'Masuk';
+          const isOk = currentAbsenStatusState === 'Pending' ? validMasuk : validPulang;
+          if (needCheck && !isOk) {
+            warnEl.textContent = currentJarakGps === undefined
+              ? 'Form konfirmasi disembunyikan: menunggu pembacaan GPS yang valid.'
+              : `Form konfirmasi disembunyikan: jarak Anda ${currentJarakGps} m (di luar batas ${MAX_RADIUS_METER} m).`;
+            warnEl.classList.remove('hidden-view');
+          } else {
+            warnEl.classList.add('hidden-view');
+          }
         }
 
         if (btnMasuk) {
@@ -2134,6 +2174,7 @@
           // 4. Proses Status Absen Utama
           let state = res.state;
           let status = state.status;
+          currentAbsenStatusState = status;
           isPengajuanLocked = state.isPengajuanLocked;
           badge.innerText = status;
 
@@ -2155,13 +2196,11 @@
           else if(status === 'Pending' || status === 'Masuk') {
             if(status === 'Pending') {
               badge.className = "inline-block px-4 py-2 rounded-full text-gray-800 font-bold bg-yellow-400";
-              document.getElementById('panelKonfirmasi').classList.remove('hidden-view');
-              checkButtonRadiusState(); 
             }
             if(status === 'Masuk') {
               badge.className = "inline-block px-4 py-2 rounded-full text-white font-bold bg-blue-500";
-              document.getElementById('panelPulang').classList.remove('hidden-view');
             }
+            checkButtonRadiusState();
             
             let textShift = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
             if (state.shiftInfo) {
@@ -5403,10 +5442,11 @@ function downloadJadwalExcel() {
           }
           closeFaceLiveModal();
 
-          if (latestLiveMatched && !isAutoSubmittingAttendance) {
+          if (latestLiveMatched && !isAutoSubmittingAttendance && isRadiusValidForMasuk()) {
             isAutoSubmittingAttendance = true;
             submitKonfirmasiMasuk({ autoSubmitted: true });
           }
+
         } else if (faceMode === 'pulang') {
           document.getElementById('previewPulang').src = base64Full;
           document.getElementById('previewPulang').classList.remove('hidden');
@@ -5421,10 +5461,11 @@ function downloadJadwalExcel() {
           }
           closeFaceLiveModal();
 
-          if (latestLiveMatched && !isAutoSubmittingAttendance) {
+          if (latestLiveMatched && !isAutoSubmittingAttendance && isRadiusValidForPulang()) {
             isAutoSubmittingAttendance = true;
             proceedKonfirmasiPulang({ autoSubmitted: true });
           }
+
         } else if (faceMode === 'register_admin') {
           document.getElementById('akFaceDescriptor').value = JSON.stringify(latestLiveDescriptor);
           const st = document.getElementById('akFaceStatus');
