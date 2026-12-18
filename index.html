@@ -105,10 +105,7 @@
       </button>
       <button type="button" id="btnToggleAutoCapture" onclick="toggleAutoCaptureFace()" class="px-3.5 py-2.5 bg-gray-800 border border-emerald-500/50 text-emerald-300 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition">
         <i data-lucide="zap" class="w-4 h-4"></i> <span id="txtAutoCaptureStatus">Auto-Capture: ON</span>
-      </button>
-      <button type="button" id="btnCaptureFaceLive" onclick="captureFaceLiveFrame()" class="hidden px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full shadow-lg flex items-center gap-2 text-sm transition">
-        <i data-lucide="camera" class="w-4 h-4"></i> <span id="txtCaptureFaceBtn">Ambil & Verifikasi Wajah</span>
-      </button>
+      </button>      
     </div>
     <canvas id="faceCaptureCanvas" class="hidden"></canvas>
   </div>
@@ -5091,21 +5088,20 @@ function downloadJadwalExcel() {
         resetAutoCaptureState();
         initLivenessSequence(mode);
 
-        const titleEl = document.getElementById('faceLiveTitle');
-        const btnTxtEl = document.getElementById('txtCaptureFaceBtn');
+        const titleEl = document.getElementById('faceLiveTitle');        
         const bannerEl = document.getElementById('faceInstructionBanner');
 
         if (bannerEl) bannerEl.innerText = getStepInstruction(livenessSteps[0] || 'center');
 
         if (mode === 'masuk') {
           titleEl.innerText = 'Deteksi Wajah Live — Konfirmasi Masuk';
-          btnTxtEl.innerText = 'Ambil & Verifikasi Wajah Masuk';
+          
         } else if (mode === 'pulang') {
           titleEl.innerText = 'Deteksi Wajah Live — Konfirmasi Pulang';
-          btnTxtEl.innerText = 'Ambil & Verifikasi Wajah Pulang';
+          
         } else if (mode === 'update_profile') {
           titleEl.innerText = 'Perbaharui Data Wajah Profil';
-          btnTxtEl.innerText = 'Rekam & Simpan Wajah Baru';
+          
         } else {
           titleEl.innerText = 'Rekam Data Wajah Karyawan';
           btnTxtEl.innerText = 'Rekam Descriptor Wajah';
