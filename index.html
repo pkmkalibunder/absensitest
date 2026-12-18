@@ -1956,21 +1956,10 @@
     }
 
     function loadProfil() {
-      if (!currentUser) return;
-
-      const setText = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = val || '-';
-      };
-
-      setText('profNip', currentUser.nip);
-      setText('profNama', currentUser.nama);
-      setText('profRole', currentUser.role);
-      setText('profUnit', currentUser.unit);
-      setText('profTugasApel', currentUser.tugasApel);
-      setText('profRuangBertugas', currentUser.ruangBertugas);
-
-      updateProfileFaceStatus(currentUser);
+      document.getElementById('profNip').innerText = currentUser.nip;
+      document.getElementById('profNama').innerText = currentUser.nama;
+      document.getElementById('profRole').innerText = currentUser.role;
+      document.getElementById('profUnit').innerText = currentUser.unit || '-';
     }
 
     function submitGantiPassword() {
@@ -5433,43 +5422,6 @@ function downloadJadwalExcel() {
         }
       } 
 
-  function normalizeFaceDescriptor(raw) {
-    if (!raw) return null;
-    if (Array.isArray(raw)) {
-      return raw.length > 0 ? raw.map(Number) : null;
-    }
-    if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (!trimmed || trimmed === "''") return null;
-      try {
-        const parsed = JSON.parse(trimmed);
-        return Array.isArray(parsed) && parsed.length > 0 ? parsed.map(Number) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  }
-
-  function updateProfileFaceStatus(userObj = currentUser) {
-    const el = document.getElementById('profFaceStatus');
-    if (!el) return;
-
-    const desc = normalizeFaceDescriptor(userObj && userObj.faceDescriptor);
-    if (desc) {
-      userObj.faceDescriptor = desc;
-      userObj.hasFace = true;
-    }
-
-    const isFilled = Boolean(desc || (userObj && userObj.hasFace === true));
-
-    if (isFilled) {
-      const dimText = desc ? ` (${desc.length} dimensi)` : '';
-      el.innerHTML = `Status: <span class="font-bold text-emerald-700">Terisi</span>${dimText}`;
-    } else {
-      el.innerHTML = `Status: <span class="font-bold text-amber-700">Belum terisi</span>`;
-    }
-  }
 
 </script>
 </body>
