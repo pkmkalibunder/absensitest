@@ -2433,23 +2433,58 @@
       }
     }
 
-    function submitKonfirmasiMasuk() {
+    function submitKonfirmasiMasuk(options = {}) {
+      const autoSubmitted = !!options.autoSubmitted;
       const fotoData = document.getElementById('fotoBase64Masuk').value;
-      if (!fotoData) return alert("Silahkan ambil foto selfie Masuk terlebih dahulu!"); 
+      if (!fotoData) {
+        isAutoSubmittingAttendance = false;
+        return alert("Silahkan ambil foto selfie Masuk terlebih dahulu!");
+      }
+
+      if (isPengajuanLocked) {
+        isAutoSubmittingAttendance = false;
+        const msg = "Konfirmasi masuk terkunci karena ada pengajuan aktif.";
+        return autoSubmitted ? toastManager.finish(toastManager.show("Konfirmasi Masuk"), false, msg) : alert(msg);
+      }
 
       const btn = document.getElementById('btnKonfirmasiMasuk');
-      btn.disabled = true; btn.innerHTML = "Memproses...";
-      
+      if (btn) { btn.disabled = true; btn.innerHTML = "Memproses..."; }
+
       const jenis = document.getElementById('kfpJenisLokasi').value;
       const ruang = document.getElementById('kfpRuangan').value;
       const ket = document.getElementById('kfpKetLuar').value;
-      
+
+      if (jenis === 'Dalam Gedung' && currentJarakGps !== undefined && currentJarakGps > 100) {
+        isAutoSubmittingAttendance = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = "Konfirmasi Masuk"; }
+        const msg = "Di luar radius 100m untuk Dalam Gedung. Ubah ke Luar Gedung atau mendekat ke Puskesmas.";
+        return autoSubmitted ? toastManager.finish(toastManager.show("Konfirmasi Masuk"), false, msg) : alert(msg);
+      }
+
       getGPS((lat, lon) => {
-        let tid = toastManager.show("Menyimpan konfirmasi & Foto...");
-        gasApi('konfirmasiMasuk', { nip: currentUser.nip, userLat: lat, userLon: lon, jenisLokasi: jenis, ruangan: ruang, ketLuar: ket, fotoData }).then(res => {
+        let tid = toastManager.show(autoSubmitted ? "Verifikasi sukses, mengirim konfirmasi masuk..." : "Menyimpan konfirmasi & Foto...");
+        gasApi('konfirmasiMasuk', {
+          nip: currentUser.nip,
+          userLat: lat,
+          userLon: lon,
+          jenisLokasi: jenis,
+          ruangan: ruang,
+          ketLuar: ket,
+          fotoData,
+          faceVerified: document.getElementById('faceVerifiedMasuk')?.value === 'true',
+          faceScore: document.getElementById('faceScoreMasuk')?.value || ''
+        }).then(res => {
           toastManager.finish(tid, res.success, res.message);
-          if(res.success) { loadStatusBeranda(); } 
-          else { btn.disabled = false; btn.innerHTML = "Konfirmasi Masuk"; }
+          isAutoSubmittingAttendance = false;
+          if (res.success) {
+            loadStatusBeranda();
+          } else if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = "Konfirmasi Masuk";
+          }
+        }).catch(() => {
+          isAutoSubmittingAttendance = false;
+          if (btn) { btn.disabled = false; btn.innerHTML = "Konfirmasi Masuk"; }
         });
       });
     }
@@ -2457,20 +2492,41 @@
     function submitKonfirmasiPulang() { document.getElementById('confirmOverlay').classList.remove('hidden-view'); }
     function closeConfirm() { document.getElementById('confirmOverlay').classList.add('hidden-view'); }
 
-    function proceedKonfirmasiPulang() {
+    function proceedKonfirmasiPulang(options = {}) {
+      const autoSubmitted = !!options.autoSubmitted;
       const fotoData = document.getElementById('fotoBase64Pulang').value;
-      if (!fotoData) { closeConfirm(); return alert("Silahkan ambil foto selfie Pulang terlebih dahulu di form!"); }
+      if (!fotoData) {
+        isAutoSubmittingAttendance = false;
+        closeConfirm();
+        return alert("Silahkan ambil foto selfie Pulang terlebih dahulu di form!");
+      }
 
       const btn = document.getElementById('btnProsesPulang');
-      btn.disabled = true; btn.innerHTML = "Memproses...";
-      
+      const btnPulangUtama = document.getElementById('btnKonfirmasiPulang');
+      if (btn) { btn.disabled = true; btn.innerHTML = "Memproses..."; }
+      if (btnPulangUtama) { btnPulangUtama.disabled = true; btnPulangUtama.innerHTML = "Memproses..."; }
+
       getGPS((lat, lon) => {
-        let tid = toastManager.show("Memproses checkout & Foto...");
-        gasApi('konfirmasiPulang', { nip: currentUser.nip, userLat: lat, userLon: lon, fotoData }).then(res => {
+        let tid = toastManager.show(autoSubmitted ? "Verifikasi sukses, mengirim konfirmasi pulang..." : "Memproses checkout & Foto...");
+        gasApi('konfirmasiPulang', {
+          nip: currentUser.nip,
+          userLat: lat,
+          userLon: lon,
+          fotoData,
+          faceVerified: document.getElementById('faceVerifiedPulang')?.value === 'true',
+          faceScore: document.getElementById('faceScorePulang')?.value || ''
+        }).then(res => {
           toastManager.finish(tid, res.success, res.message);
-          btn.disabled = false; btn.innerHTML = "Ya";
+          isAutoSubmittingAttendance = false;
+          if (btn) { btn.disabled = false; btn.innerHTML = "Ya"; }
+          if (btnPulangUtama) { btnPulangUtama.disabled = false; btnPulangUtama.innerHTML = "Konfirmasi Pulang"; }
           closeConfirm();
-          if(res.success) loadStatusBeranda();
+          if (res.success) loadStatusBeranda();
+        }).catch(() => {
+          isAutoSubmittingAttendance = false;
+          if (btn) { btn.disabled = false; btn.innerHTML = "Ya"; }
+          if (btnPulangUtama) { btnPulangUtama.disabled = false; btnPulangUtama.innerHTML = "Konfirmasi Pulang"; }
+          closeConfirm();
         });
       });
     }
@@ -4976,6 +5032,7 @@ function downloadJadwalExcel() {
       let livenessSteps = [];
       let livenessStepIndex = 0;
       let savedFrontDescriptor = null;
+      let isAutoSubmittingAttendance = false;
 
       function resetAutoCaptureState() {
         autoCaptureTriggered = false;
@@ -5345,6 +5402,11 @@ function downloadJadwalExcel() {
               : `Terdeteksi Live — Belum Cocok`);
           }
           closeFaceLiveModal();
+
+          if (latestLiveMatched && !isAutoSubmittingAttendance) {
+            isAutoSubmittingAttendance = true;
+            submitKonfirmasiMasuk({ autoSubmitted: true });
+          }
         } else if (faceMode === 'pulang') {
           document.getElementById('previewPulang').src = base64Full;
           document.getElementById('previewPulang').classList.remove('hidden');
@@ -5358,6 +5420,11 @@ function downloadJadwalExcel() {
               : `Terdeteksi Live — Belum Cocok`);
           }
           closeFaceLiveModal();
+
+          if (latestLiveMatched && !isAutoSubmittingAttendance) {
+            isAutoSubmittingAttendance = true;
+            proceedKonfirmasiPulang({ autoSubmitted: true });
+          }
         } else if (faceMode === 'register_admin') {
           document.getElementById('akFaceDescriptor').value = JSON.stringify(latestLiveDescriptor);
           const st = document.getElementById('akFaceStatus');
@@ -5407,6 +5474,7 @@ function downloadJadwalExcel() {
       function closeFaceLiveModal() {
         stopFaceLoopOnly();
         resetAutoCaptureState();
+        isAutoSubmittingAttendance = false;
         document.getElementById('faceLiveOverlay').classList.add('hidden-view');
         if (faceStream) {
           faceStream.getTracks().forEach(t => t.stop());
