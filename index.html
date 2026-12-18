@@ -87,9 +87,12 @@
       </div>
     </div>
 
-    <div class="p-5 bg-gray-900 flex justify-center items-center gap-6">
+    <div class="p-5 bg-gray-900 flex flex-wrap justify-center items-center gap-4">
       <button type="button" onclick="switchFaceCamera()" class="p-3 bg-gray-700 text-white rounded-full hover:bg-gray-600 transition" title="Ganti Kamera">
         <i data-lucide="refresh-ccw" class="w-5 h-5"></i>
+      </button>
+      <button type="button" id="btnToggleAutoCapture" onclick="toggleAutoCaptureFace()" class="px-3.5 py-2.5 bg-gray-800 border border-emerald-500/50 text-emerald-300 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition">
+        <i data-lucide="zap" class="w-4 h-4"></i> <span id="txtAutoCaptureStatus">Auto-Capture: ON</span>
       </button>
       <button type="button" id="btnCaptureFaceLive" onclick="captureFaceLiveFrame()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full shadow-lg flex items-center gap-2 text-sm transition">
         <i data-lucide="camera" class="w-4 h-4"></i> <span id="txtCaptureFaceBtn">Ambil & Verifikasi Wajah</span>
@@ -4940,6 +4943,12 @@ function downloadJadwalExcel() {
     let latestLiveDistance = null;
     let latestLiveMatched = false;
 
+    // State Auto-Capture saat wajah cocok
+    let autoCaptureEnabled = true;
+    let autoCaptureTriggered = false;
+    let consecutiveMatchCount = 0;
+    const REQUIRED_CONSECUTIVE_MATCHES = 3; // 3 deteksi beruntun agar stabil sebelum otomatis terambil
+
     async function ensureFaceModelsLoaded() {
       if (faceModelsLoaded) return true;
       if (typeof faceapi === 'undefined') {
@@ -4969,11 +4978,35 @@ function downloadJadwalExcel() {
       return Math.sqrt(sumSq);
     }
 
+    function resetAutoCaptureState() {
+      autoCaptureTriggered = false;
+      consecutiveMatchCount = 0;
+    }
+
+    function toggleAutoCaptureFace() {
+      autoCaptureEnabled = !autoCaptureEnabled;
+      resetAutoCaptureState();
+      const btn = document.getElementById('btnToggleAutoCapture');
+      const txt = document.getElementById('txtAutoCaptureStatus');
+      if (txt) txt.innerText = autoCaptureEnabled ? 'Auto-Capture: ON' : 'Auto-Capture: OFF';
+      if (btn) {
+        btn.className = autoCaptureEnabled
+          ? "px-3.5 py-2.5 bg-gray-800 border border-emerald-500/50 text-emerald-300 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition"
+          : "px-3.5 py-2.5 bg-gray-800 border border-gray-600 text-gray-400 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition";
+      }
+    }
+
     async function openFaceLiveModal(mode) {
       faceMode = mode;
       latestLiveDescriptor = null;
       latestLiveDistance = null;
       latestLiveMatched = false;
+      resetAutoCaptureState();
+
+      // Auto-capture aktif hanya untuk konfirmasi masuk & pulang
+      const canAuto = (mode === 'masuk' || mode === 'pulang');
+      const autoBtn = document.getElementById('btnToggleAutoCapture');
+      if (autoBtn) autoBtn.classList.toggle('hidden', !canAuto);
 
       const titleEl = document.getElementById('faceLiveTitle');
       const btnTxtEl = document.getElementById('txtCaptureFaceBtn');
@@ -5056,15 +5089,29 @@ function downloadJadwalExcel() {
                 const dist = computeEuclideanDistance(refDescriptor, descriptorArr);
                 latestLiveDistance = dist;
                 latestLiveMatched = dist !== null && dist <= FACE_MATCH_THRESHOLD;
-                if (latestLiveMatched) {
-                  badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
-                  badge.innerText = `Wajah Cocok (Jarak: ${dist.toFixed(2)})`;
-                  statusEl.innerText = "Wajah terdeteksi & cocok dengan profil. Silahkan ambil foto.";
+              if (latestLiveMatched) {
+                consecutiveMatchCount++;
+                badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
+                badge.innerText = `Wajah Cocok (Jarak: ${dist.toFixed(2)})`;
+
+                const isAbsenMode = (faceMode === 'masuk' || faceMode === 'pulang');
+                if (isAbsenMode && autoCaptureEnabled && !autoCaptureTriggered) {
+                  statusEl.innerText = `Wajah cocok (${consecutiveMatchCount}/${REQUIRED_CONSECUTIVE_MATCHES}) — mengambil foto otomatis...`;
+                  if (consecutiveMatchCount >= REQUIRED_CONSECUTIVE_MATCHES) {
+                    autoCaptureTriggered = true;
+                    captureFaceLiveFrame({ isAuto: true });
+                    return;
+                  }
                 } else {
-                  badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white";
-                  badge.innerText = `Wajah Kurang Cocok (Jarak: ${dist !== null ? dist.toFixed(2) : '-'})`;
-                  statusEl.innerText = "Wajah terdeteksi, namun skor belum melewati batas kemiripan.";
+                  statusEl.innerText = "Wajah terdeteksi & cocok dengan profil. Silahkan ambil foto.";
                 }
+              } else {
+                consecutiveMatchCount = 0;
+                badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white";
+                badge.innerText = `Wajah Kurang Cocok (Jarak: ${dist !== null ? dist.toFixed(2) : '-'})`;
+                statusEl.innerText = "Wajah terdeteksi, namun skor belum melewati batas kemiripan.";
+              }
+
               } else {
                 latestLiveMatched = true;
                 latestLiveDistance = null;
@@ -5091,10 +5138,14 @@ function downloadJadwalExcel() {
       faceDetectLoopId = requestAnimationFrame(step);
     }
 
-    function captureFaceLiveFrame() {
+    function captureFaceLiveFrame(options = {}) {
+      const isAuto = !!options.isAuto;
       if (!latestLiveDescriptor) {
-        return alert("Wajah belum terdeteksi secara live. Tunggu bingkai wajah muncul terlebih dahulu.");
-      }
+        if (!isAuto) {
+          alert("Wajah belum terdeteksi secara live. Tunggu bingkai wajah muncul terlebih dahulu.");
+        }
+        return;
+      }      
       const video = document.getElementById('faceLiveVideo');
       const capCanvas = document.getElementById('faceCaptureCanvas');
       const ctx = capCanvas.getContext('2d');
