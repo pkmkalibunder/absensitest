@@ -1546,10 +1546,13 @@
 
             <div class="border-t pt-4 mb-6">
               <h3 class="font-bold text-lg mb-2">Data Wajah (Verifikasi Live)</h3>
-              <p id="profFaceStatus" class="text-xs text-gray-600 mb-3">Status: Memeriksa data wajah...</p>
-              <button type="button" onclick="openFaceLiveModal('update_profile')" class="bg-emerald-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-emerald-700 inline-flex items-center gap-2">
-                <i data-lucide="scan-face" class="w-4 h-4"></i> Perbaharui Data Wajah
+              <p id="profFaceStatus" class="text-xs text-gray-600 mb-3">Status: Belum diperiksa</p>
+              <button type="button" id="btnUpdateFaceProfil" onclick="openFaceLiveModal('update_profile')" class="bg-emerald-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-emerald-700 inline-flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400">
+                <i data-lucide="scan-face" class="w-4 h-4"></i> <span id="txtBtnUpdateFaceProfil">Perbaharui Data Wajah</span>
               </button>
+              <p id="profFaceHint" class="text-[11px] text-amber-700 mt-1.5 hidden">
+                Data wajah sudah terdaftar. Hubungi Admin jika perlu mereset atau mendaftarkan ulang wajah.
+              </p>
             </div>
 
             <h3 class="font-bold text-lg mb-4 border-t pt-4">Ganti Password</h3>
@@ -1575,7 +1578,7 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxyxDGqE7MqLWS1SScu8BUcOiNVOT7hEg1TY7qbUji8CFvXjTAP1sDt2tP_9-9NfvDf/exec'; // Pastikan URL Anda benar
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyi5xT4VUoZ5oRU8NaZtFGQd79YbtE4uMGB8GqtB3qbMsbfdVSKcyvxwnaPuzMjZCai/exec'; // Pastikan URL Anda benar
 
     async function gasApi(action, params = {}) {
       // Buat controller untuk membatasi waktu loading (Timeout 15 detik)
@@ -1955,12 +1958,50 @@
       lucide.createIcons();
     }
 
-    function loadProfil() {
-      document.getElementById('profNip').innerText = currentUser.nip;
-      document.getElementById('profNama').innerText = currentUser.nama;
-      document.getElementById('profRole').innerText = currentUser.role;
-      document.getElementById('profUnit').innerText = currentUser.unit || '-';
+  function renderProfileFaceInfo() {
+    const statusEl = document.getElementById('profFaceStatus');
+    const btn = document.getElementById('btnUpdateFaceProfil');
+    const btnTxt = document.getElementById('txtBtnUpdateFaceProfil');
+    const hintEl = document.getElementById('profFaceHint');
+
+    const hasFace = Boolean(
+      currentUser && (
+        currentUser.hasFace === true ||
+        (Array.isArray(currentUser.faceDescriptor) && currentUser.faceDescriptor.length > 0)
+      )
+    );
+
+    if (statusEl) {
+      if (hasFace) {
+        statusEl.innerHTML = 'Status: <span class="text-emerald-700 font-bold">Sudah Terdaftar (Aktif)</span>';
+      } else {
+        statusEl.innerHTML = 'Status: <span class="text-red-600 font-bold">Belum Terdaftar</span>';
+      }
     }
+
+    if (btn) {
+      btn.disabled = hasFace;
+    }
+    if (btnTxt) {
+      btnTxt.innerText = hasFace ? 'Data Wajah Sudah Terdaftar' : 'Perbaharui Data Wajah';
+    }
+    if (hintEl) {
+      hintEl.classList.toggle('hidden', !hasFace);
+    }
+  }
+
+  function loadProfil() {
+    if (!currentUser) return;
+    if (document.getElementById('profNip')) document.getElementById('profNip').innerText = currentUser.nip || '-';
+    if (document.getElementById('profNama')) document.getElementById('profNama').innerText = currentUser.nama || '-';
+    if (document.getElementById('profRole')) document.getElementById('profRole').innerText = currentUser.role || '-';
+    if (document.getElementById('profUnit')) document.getElementById('profUnit').innerText = currentUser.unit || '-';
+    if (document.getElementById('profTugasApel')) document.getElementById('profTugasApel').innerText = currentUser.tugasApel || '-';
+    if (document.getElementById('profRuangBertugas')) document.getElementById('profRuangBertugas').innerText = currentUser.ruangBertugas || '-';
+
+    renderProfileFaceInfo();
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
 
     function submitGantiPassword() {
       const pass1 = document.getElementById('profPassBaru').value;
@@ -3344,6 +3385,17 @@
         <td class="p-2 text-center">
         <button onclick="hapusKaryawan('${d.nip}')" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-red-600 mr-1 shadow-sm">Hapus</button>
         <button onclick="bukaEditKaryawan('${d.nip}', '${d.nama}', '${d.unit}', '${d.role}')" class="bg-yellow-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-yellow-600 mr-1 shadow-sm">Edit</button>
+
+        const faceBadge = u.hasFace
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Terdaftar</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500">Belum Ada</span>';
+
+        const resetFaceBtn = u.hasFace
+          ? `<button type="button" onclick="resetWajahKaryawan('${u.nip}', '${(u.nama || '').replace(/'/g, "\\'")}')" class="bg-amber-100 text-amber-800 hover:bg-amber-200 px-2 py-1 rounded text-xs font-bold inline-flex items-center gap-1" title="Hapus / Reset Data Wajah">
+              <i data-lucide="scan-face" class="w-3.5 h-3.5"></i> Reset Wajah
+            </button>`
+          : '';
+
         </td></tr>`; });
         tb.innerHTML = htmlContent;
       });
@@ -5422,6 +5474,26 @@ function downloadJadwalExcel() {
         }
       } 
 
+  function resetWajahKaryawan(nip, nama) {
+    if (!confirm(`Hapus / reset data wajah milik "${nama}" (${nip})?\n\nSetelah direset, pengguna dapat mendaftarkan ulang wajahnya melalui menu Profil.`)) {
+      return;
+    }
+
+    const tid = toastManager.show(`Mereset data wajah ${nama}...`);
+    gasApi('resetFaceDescriptor', { nip: nip }).then(res => {
+      toastManager.finish(tid, res.success, res.message);
+      if (res.success) {
+        // Jika admin mereset wajahnya sendiri, sinkronkan sesi lokal juga
+        if (currentUser && currentUser.nip === nip) {
+          currentUser.hasFace = false;
+          currentUser.faceDescriptor = null;
+          localStorage.setItem('absensiUser', JSON.stringify(currentUser));
+          renderProfileFaceInfo();
+        }
+        if (typeof loadDataKaryawan === 'function') loadDataKaryawan();
+      }
+    });
+  }
 
 </script>
 </body>
