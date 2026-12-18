@@ -1544,7 +1544,7 @@
             <div class="border-t pt-4 mb-6">
               <h3 class="font-bold text-lg mb-2">Data Wajah (Verifikasi Live)</h3>
               <p id="profFaceStatus" class="text-xs text-gray-600 mb-3">Status: Memeriksa data wajah...</p>
-              <button type="button" onclick="openFaceLiveModal('update_profile')" class="bg-emerald-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-emerald-700 inline-flex items-center gap-2">
+              <button id="btnUpdateFaceProfile" type="button" onclick="openFaceLiveModal('update_profile')" class="bg-emerald-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-emerald-700 inline-flex items-center gap-2">
                 <i data-lucide="scan-face" class="w-4 h-4"></i> Perbaharui Data Wajah
               </button>
             </div>
@@ -5449,6 +5449,7 @@ function downloadJadwalExcel() {
 
   function updateProfileFaceStatus(userObj = currentUser) {
     const el = document.getElementById('profFaceStatus');
+    const btnUpdate = document.getElementById('btnUpdateFaceProfile');
     if (!el) return;
 
     const desc = normalizeFaceDescriptor(userObj && userObj.faceDescriptor);
@@ -5462,8 +5463,10 @@ function downloadJadwalExcel() {
     if (isFilled) {
       const dimText = desc ? ` (${desc.length} dimensi)` : '';
       el.innerHTML = `Status: <span class="font-bold text-emerald-700">Terisi</span>${dimText}`;
+      if (btnUpdate) btnUpdate.classList.add('hidden-view');
     } else {
       el.innerHTML = `Status: <span class="font-bold text-amber-700">Belum terisi</span>`;
+      if (btnUpdate) btnUpdate.classList.remove('hidden-view');
     }
   }
 
