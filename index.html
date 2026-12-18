@@ -4994,6 +4994,27 @@ function downloadJadwalExcel() {
           ? "px-3.5 py-2.5 bg-gray-800 border border-emerald-500/50 text-emerald-300 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition"
           : "px-3.5 py-2.5 bg-gray-800 border border-gray-600 text-gray-400 font-bold rounded-full text-xs flex items-center gap-1.5 hover:bg-gray-700 transition";
       }
+      syncCaptureButtonVisibility();
+    }
+
+    function syncCaptureButtonVisibility() {
+      const btn = document.getElementById('btnCaptureFaceLive');
+      if (!btn) return;
+
+      let canShow = false;
+      if (faceMode === 'masuk' || faceMode === 'pulang') {
+        if (autoCaptureEnabled) {
+          // Sembunyikan tombol manual saat Auto-Capture aktif
+          canShow = false;
+        } else {
+          const hasRef = !!(currentUser && currentUser.faceDescriptor);
+          canShow = hasRef ? Boolean(latestLiveDescriptor && latestLiveMatched) : Boolean(latestLiveDescriptor);
+        }
+      } else {
+        canShow = Boolean(latestLiveDescriptor);
+      }
+
+      btn.classList.toggle('hidden', !canShow);
     }
 
     async function openFaceLiveModal(mode) {
@@ -5002,6 +5023,7 @@ function downloadJadwalExcel() {
       latestLiveDistance = null;
       latestLiveMatched = false;
       resetAutoCaptureState();
+      syncCaptureButtonVisibility();
 
       // Auto-capture aktif hanya untuk konfirmasi masuk & pulang
       const canAuto = (mode === 'masuk' || mode === 'pulang');
@@ -5089,38 +5111,41 @@ function downloadJadwalExcel() {
                 const dist = computeEuclideanDistance(refDescriptor, descriptorArr);
                 latestLiveDistance = dist;
                 latestLiveMatched = dist !== null && dist <= FACE_MATCH_THRESHOLD;
-              if (latestLiveMatched) {
-                consecutiveMatchCount++;
-                badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
-                badge.innerText = `Wajah Cocok (Jarak: ${dist.toFixed(2)})`;
+                syncCaptureButtonVisibility();
 
-                const isAbsenMode = (faceMode === 'masuk' || faceMode === 'pulang');
-                if (isAbsenMode && autoCaptureEnabled && !autoCaptureTriggered) {
-                  statusEl.innerText = `Wajah cocok (${consecutiveMatchCount}/${REQUIRED_CONSECUTIVE_MATCHES}) — mengambil foto otomatis...`;
-                  if (consecutiveMatchCount >= REQUIRED_CONSECUTIVE_MATCHES) {
-                    autoCaptureTriggered = true;
-                    captureFaceLiveFrame({ isAuto: true });
-                    return;
+                if (latestLiveMatched) {
+                  consecutiveMatchCount++;
+                  badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
+                  badge.innerText = `Wajah Cocok (Jarak: ${dist.toFixed(2)})`;
+
+                  const isAbsenMode = (faceMode === 'masuk' || faceMode === 'pulang');
+                  if (isAbsenMode && autoCaptureEnabled && !autoCaptureTriggered) {
+                    statusEl.innerText = `Wajah cocok (${consecutiveMatchCount}/${REQUIRED_CONSECUTIVE_MATCHES}) — mengambil foto otomatis...`;
+                    if (consecutiveMatchCount >= REQUIRED_CONSECUTIVE_MATCHES) {
+                      autoCaptureTriggered = true;
+                      captureFaceLiveFrame({ isAuto: true });
+                      return;
+                    }
+                  } else {
+                    statusEl.innerText = "Wajah terdeteksi & cocok dengan profil. Silahkan ambil foto.";
                   }
                 } else {
-                  statusEl.innerText = "Wajah terdeteksi & cocok dengan profil. Silahkan ambil foto.";
+                  consecutiveMatchCount = 0;
+                  badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white";
+                  badge.innerText = `Wajah Kurang Cocok (Jarak: ${dist !== null ? dist.toFixed(2) : '-'})`;
+                  statusEl.innerText = "Wajah belum cocok. Tombol ambil foto disembunyikan sampai wajah cocok.";
                 }
-              } else {
-                consecutiveMatchCount = 0;
-                badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white";
-                badge.innerText = `Wajah Kurang Cocok (Jarak: ${dist !== null ? dist.toFixed(2) : '-'})`;
-                statusEl.innerText = "Wajah terdeteksi, namun skor belum melewati batas kemiripan.";
-              }
-
               } else {
                 latestLiveMatched = true;
                 latestLiveDistance = null;
+                syncCaptureButtonVisibility();
                 badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white";
                 badge.innerText = "Wajah Terdeteksi (Belum Ada Referensi Profil)";
                 statusEl.innerText = "Wajah terdeteksi. Anda dapat memperbarui wajah di menu Profil.";
               }
             } else {
               latestLiveMatched = true;
+              syncCaptureButtonVisibility();
               badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
               badge.innerText = "Wajah Terdeteksi Jelas — Siap Direkam";
               statusEl.innerText = "Posisikan wajah menghadap kamera dengan pencahayaan cukup.";
@@ -5128,6 +5153,8 @@ function downloadJadwalExcel() {
           } else {
             latestLiveDescriptor = null;
             latestLiveMatched = false;
+            consecutiveMatchCount = 0;
+            syncCaptureButtonVisibility();
             badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-gray-800/90 text-gray-200 border border-gray-600";
             badge.innerText = "Wajah belum terdeteksi...";
             statusEl.innerText = "Arahkan wajah ke kamera...";
@@ -5145,7 +5172,14 @@ function downloadJadwalExcel() {
           alert("Wajah belum terdeteksi secara live. Tunggu bingkai wajah muncul terlebih dahulu.");
         }
         return;
-      }      
+      }
+      if ((faceMode === 'masuk' || faceMode === 'pulang') && currentUser && currentUser.faceDescriptor && !latestLiveMatched) {
+        if (!isAuto) {
+          alert("Wajah belum cocok dengan data profil. Ambil foto hanya tersedia saat wajah cocok.");
+        }
+        return;
+      }
+
       const video = document.getElementById('faceLiveVideo');
       const capCanvas = document.getElementById('faceCaptureCanvas');
       const ctx = capCanvas.getContext('2d');
