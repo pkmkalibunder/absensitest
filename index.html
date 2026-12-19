@@ -274,16 +274,16 @@
         </div>
         <div>
             <label class="block text-xs font-bold mb-1">
-                Lampiran (Max 3MB) <span class="text-red-500">*</span>
+                Lampiran (Max 1MB; Gambar dikompres otomatis) <span class="text-red-500">*</span>
             </label>
             <input 
                 type="file" 
                 id="pdFile" 
                 class="w-full p-1.5 border rounded text-xs bg-white cursor-pointer" 
-                accept="image/*,.pdf" 
+                accept="image/*,.pdf,application/pdf" 
                 required
             >
-            <p class="text-[10px] text-gray-400 mt-1">* Wajib diisi. Format Gambar atau PDF.</p>
+            <p id="pdFileInfo" class="text-[10px] text-gray-400 mt-1">* Wajib diisi. Gambar dikompres otomatis < 1MB; file selain gambar (mis. PDF) wajib < 1MB.</p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
            <button onclick="closePulangDinas()" class="px-4 py-2 bg-gray-200 text-gray-800 font-bold rounded hover:bg-gray-300 transition text-sm">Batal</button>
@@ -604,17 +604,57 @@
                 <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
                     <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-1000 w-0" id="rekPersenBar"></div>
                 </div>
-              </div>
-          </div>
+              </div>             
+          </div>          
+        </section>
 
-          <!-- Daftar Kehadiran Hari Ini -->
+        <!-- SECTION: HADIR HARI INI -->
+        <section id="secHadirHariIni" class="hidden-view space-y-6">
           <div class="bg-white p-6 rounded-xl shadow-sm">
-            <div class="flex justify-between items-center mb-4">
-              <h3 class="font-bold text-lg text-gray-800">Daftar Kehadiran Hari Ini</h3>
-              <button onclick="loadDaftarKehadiranHariIni()" class="text-blue-500 hover:bg-blue-100 p-2 rounded-md transition" title="Refresh Daftar">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <div>
+                <h2 class="text-xl font-bold text-gray-800">Hadir Hari Ini</h2>
+                <p class="text-xs text-gray-500">Pantau kehadiran pegawai hari ini berdasarkan status dan nama.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="hadirCountInfo" class="text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full">0 data</span>
+                <button onclick="loadDaftarKehadiranHariIni()" class="text-blue-500 hover:bg-blue-100 p-2 rounded-md transition" title="Refresh Daftar">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-              </button>
+              </button>     
+              </div>
             </div>
+
+            <!-- Kartu Rekapan Status -->
+            <div id="rekapStatusHadirHariIni" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 mb-4">
+              <div class="p-3 rounded-lg border border-gray-200 bg-gray-50 text-xs text-gray-400">Memuat rekap...</div>
+            </div>
+
+            <!-- Filter Status & Cari Nama -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
+              <div class="md:col-span-2 relative">
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">Cari Nama</label>
+                <input type="text" id="cariNamaHadir" oninput="applyFilterHadirHariIni()" placeholder="Ketik nama karyawan..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">Filter Status</label>
+                <select id="filterStatusHadir" onchange="applyFilterHadirHariIni()" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                  <option value="Semua">Semua Status</option>
+                  <option value="Hadir">Hadir</option>
+                  <option value="Masuk">Masuk</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Belum Scan">Belum Scan</option>
+                  <option value="Belum Konfirmasi">Belum Konfirmasi</option>
+                  <option value="Libur">Libur</option>
+                  <option value="Izin">Izin</option>
+                  <option value="Sakit">Sakit</option>
+                  <option value="Dinas Luar">Dinas Luar</option>
+                  <option value="Lepas Piket">Lepas Piket</option>
+                  <option value="Libur Piket">Libur Piket</option>
+                  <option value="Alpa">Alpa</option>
+                </select>
+              </div>
+            </div>
+
             <div class="table-container">
               <table class="w-full text-left text-sm border-collapse">
                 <thead class="bg-gray-100 text-gray-600">
@@ -1572,7 +1612,7 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbx1cRfR1I1db01WT61k-Sy1OwjO2rJxXvUz7tOZ_049KHPHVrq11jfSwf1ar0KWst4h/exec'; // Pastikan URL Anda benar
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwTcnpivGTwIykG_xJzqMBH9e49AFKt0wnH4nIi0giYoxoEI0KyIfe2n5Caz6THc0oo/exec'; // Pastikan URL Anda benar
 
     async function gasApi(action, params = {}) {
       // Buat controller untuk membatasi waktu loading (Timeout 15 detik)
@@ -1787,7 +1827,7 @@
     }
 
     function showSection(secId) {
-      const sections = ['secKarBeranda', 'secKarKartu', 'secKarJadwal', 'secPengajuan', 'secScanner', 'secLaporan', 'secSetting', 'secAdminKaryawan', 'secAdminShift', 'secAdminJadwal', 'secAdminMonitor', 'secProfil', 'secKoorJadwal', 'secAdminSapaan'];
+      const sections = ['secKarBeranda', 'secHadirHariIni', 'secKarKartu', 'secKarJadwal', 'secPengajuan', 'secScanner', 'secLaporan', 'secSetting', 'secAdminKaryawan', 'secAdminShift', 'secAdminJadwal', 'secAdminMonitor', 'secProfil', 'secKoorJadwal', 'secAdminSapaan'];
       
       sections.forEach(s => {
         const el = document.getElementById(s);
@@ -1803,6 +1843,7 @@
       if(secId === 'secScanner') initScanner(); else stopScanner();
       if(secId === 'secKarKartu') generateBarcode();
       if(secId === 'secKarBeranda') loadStatusBeranda();
+      if(secId === 'secHadirHariIni') loadDaftarKehadiranHariIni();
       if(secId === 'secKarJadwal') { loadJadwalSaya(); loadRiwayatTukarShift(); }
       if(secId === 'secKoorJadwal') loadKoorJadwal();
       if(secId === 'secPengajuan') { loadRiwayatPengajuan(); checkStatusForPengajuan(); }
@@ -1902,6 +1943,8 @@
 
       if (isKaryawanLvl) {
         nav.innerHTML += createMenu('home', 'Beranda', 'secKarBeranda');
+        nav.innerHTML += createMenu('users', 'Hadir Hari Ini', 'secHadirHariIni');
+        nav.innerHTML += createMenu('calendar', 'Kehadiran', 'viewKehadiranHariIni');
         nav.innerHTML += createMenu('credit-card', 'Kartu Saya', 'secKarKartu');
         nav.innerHTML += createMenu('calendar', 'Jadwal Saya', 'secKarJadwal');
         if (role === 'Kepegawaian') {nav.innerHTML += createMenu('activity', 'Monitoring Absensi', 'secAdminMonitor');}        
@@ -2292,6 +2335,104 @@
       });
     }
 
+    const MAX_LAMPIRAN_BYTES = 1024 * 1024; // 1 MB (1.048.576 bytes)
+
+    function estimateBase64Bytes(base64Str) {
+        if (!base64Str) return 0;
+        const clean = base64Str.includes(',') ? base64Str.split(',')[1] : base64Str;
+        const padding = (clean.endsWith('==') ? 2 : (clean.endsWith('=') ? 1 : 0));
+        return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+    }
+
+    function compressImageToUnder1MB(file, maxBytes = MAX_LAMPIRAN_BYTES) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onerror = () => reject(new Error("Format gambar tidak valid atau rusak."));
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return reject(new Error("Canvas tidak didukung browser."));
+
+                    let width = img.naturalWidth || img.width;
+                    let height = img.naturalHeight || img.height;
+                    const maxDimInitial = 1600;
+                    if (width > maxDimInitial || height > maxDimInitial) {
+                        const scale = Math.min(maxDimInitial / width, maxDimInitial / height);
+                        width = Math.round(width * scale);
+                        height = Math.round(height * scale);
+                    }
+
+                    const targetMime = (file.type === 'image/png' || file.type === 'image/webp')
+                        ? 'image/jpeg'
+                        : (file.type || 'image/jpeg');
+
+                    let quality = 0.85;
+                    let dataUrl = '';
+                    let byteSize = Infinity;
+
+                    // Iterasi 1: turunkan kualitas JPEG
+                    for (let attempt = 0; attempt < 7; attempt++) {
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.clearRect(0, 0, width, height);
+                        if (targetMime === 'image/jpeg') {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, width, height);
+                        }
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        dataUrl = canvas.toDataURL(targetMime, quality);
+                        byteSize = estimateBase64Bytes(dataUrl);
+                        if (byteSize < maxBytes) break;
+                        quality -= 0.12;
+                        if (quality < 0.25) break;
+                    }
+
+                    // Iterasi 2: jika masih >= 1 MB, perkecil dimensi secara bertahap
+                    let resizeAttempt = 0;
+                    while (byteSize >= maxBytes && resizeAttempt < 6 && Math.max(width, height) > 480) {
+                        width = Math.round(width * 0.75);
+                        height = Math.round(height * 0.75);
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.clearRect(0, 0, width, height);
+                        if (targetMime === 'image/jpeg') {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, width, height);
+                        }
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        dataUrl = canvas.toDataURL(targetMime, Math.max(quality, 0.5));
+                        byteSize = estimateBase64Bytes(dataUrl);
+                        resizeAttempt++;
+                    }
+
+                    if (byteSize >= maxBytes) {
+                        return reject(new Error("Gambar tetap >= 1MB setelah dikompresi otomatis. Gunakan gambar dengan resolusi lebih kecil."));
+                    }
+
+                    const baseName = file.name.replace(/\.[^/.]+$/, '');
+                    const outExt = targetMime === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'jpg');
+                    resolve({
+                        fileData: {
+                            name: `${baseName}_compressed.${outExt}`,
+                            mimeType: targetMime,
+                            data: dataUrl.split(',')[1]
+                        },
+                        originalSize: file.size,
+                        finalSize: byteSize,
+                        compressed: true
+                    });
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     function goToPulangDinas() {
         if (currentActiveShiftDate) {
             document.getElementById('pdTgl').value = currentActiveShiftDate;
@@ -2301,14 +2442,19 @@
         }
         document.getElementById('pdKet').value = '';
         document.getElementById('pdFile').value = '';
+        const infoEl = document.getElementById('pdFileInfo');
+        if (infoEl) {
+            infoEl.className = "text-[10px] text-gray-400 mt-1";
+            infoEl.innerText = "* Wajib diisi. Gambar dikompres otomatis < 1MB; file selain gambar (mis. PDF) wajib < 1MB.";
+        }
         document.getElementById('pulangDinasOverlay').classList.remove('hidden-view');
     }
     function closePulangDinas() { document.getElementById('pulangDinasOverlay').classList.add('hidden-view'); }
 
-    function kirimPulangDinas() {
+    async function kirimPulangDinas() {
         const tgl = document.getElementById('pdTgl').value;
         const jenis = 'Pulang Alasan Dinas';
-        const ket = document.getElementById('pdKet').value;
+        const ket = document.getElementById('pdKet').value.trim();
         const fileInput = document.getElementById('pdFile');
 
         if(!tgl || !ket) return alert("Lengkapi data keterangan!");
@@ -2320,24 +2466,52 @@
         const btnProses = document.getElementById('btnProsesDinas');
         btnProses.disabled = true; btnProses.innerHTML = "Memproses...";
 
-        let fileData = null;
-        if (fileInput.files.length > 0) {
-          const file = fileInput.files[0];
-          if (file.size > 3 * 1024 * 1024) {
-              btnProses.disabled = false; btnProses.innerHTML = "Kirim Pengajuan";
-              return alert("Ukuran file maksimal 3MB!");
-          }
+        const file = fileInput.files[0];
+        const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|gif|webp|bmp)$/i.test(file.name);
+        const infoEl = document.getElementById('pdFileInfo');
 
-          let tid = toastManager.show("Membaca file lampiran...");
-          const reader = new FileReader();
-          reader.onload = function(e) {
-             toastManager.finish(tid, true, "File dibaca");
-             fileData = { name: file.name, mimeType: file.type, data: e.target.result.split(',')[1] };
-             eksekusiKirimPulangDinas(tgl, jenis, ket, fileData, btnProses);
-          };
-          reader.readAsDataURL(file);
-        } else {
-          eksekusiKirimPulangDinas(tgl, jenis, ket, null, btnProses);
+        try {
+            let fileData = null;
+
+            if (isImage) {
+                const tid = toastManager.show("Mengompresi gambar lampiran (< 1MB)...");
+                const compressed = await compressImageToUnder1MB(file, MAX_LAMPIRAN_BYTES);
+                toastManager.finish(tid, true, `Terkompres: ${(compressed.finalSize / 1024).toFixed(0)} KB`);
+                fileData = compressed.fileData;
+
+                if (infoEl) {
+                    infoEl.className = "text-[10px] text-emerald-600 font-bold mt-1";
+                    infoEl.innerText = `Gambar dikompres otomatis: ${(compressed.originalSize / 1024).toFixed(0)} KB -> ${(compressed.finalSize / 1024).toFixed(0)} KB`;
+                }
+            } else {
+                if (file.size >= MAX_LAMPIRAN_BYTES) {
+                    btnProses.disabled = false; btnProses.innerHTML = "Kirim Pengajuan";
+                    if (infoEl) {
+                        infoEl.className = "text-[10px] text-red-600 font-bold mt-1";
+                        infoEl.innerText = `Ukuran file ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas 1MB.`;
+                    }
+                    return alert("Lampiran selain gambar harus berukuran kurang dari 1MB!");
+                }
+
+                const tid = toastManager.show("Membaca file lampiran...");
+                const base64Full = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error("Gagal membaca file lampiran."));
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+                toastManager.finish(tid, true, "File dibaca");
+                fileData = {
+                    name: file.name,
+                    mimeType: file.type || 'application/octet-stream',
+                    data: base64Full.split(',')[1]
+                };
+            }
+
+            eksekusiKirimPulangDinas(tgl, jenis, ket, fileData, btnProses);
+        } catch (err) {
+            btnProses.disabled = false; btnProses.innerHTML = "Kirim Pengajuan";
+            alert(err.message || "Gagal memproses file lampiran.");
         }
     }
 
@@ -2356,51 +2530,110 @@
     // ==========================================
     // RENDER TABEL KEHADIRAN UI (HELPER)
     // ==========================================
-    function renderTabelKehadiranUI(data) {
+    let globalKehadiranHariIni = [];
+
+    function escapeAttrHadir(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&')
+            .replace(/"/g, '"')
+         
+            .replace(/</g, '<')
+            .replace(/>/g, '>');
+    }
+
+    function applyFilterHadirHariIni() {
         const tbody = document.getElementById('tbKehadiranHariIni');
-        if(!tbody) return;
-        if(!data || data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="11" class="p-4 text-center text-gray-500">Belum ada data kehadiran hari ini.</td></tr>';
-          return;
-        }        
+        if (!tbody) return;
+
+        const keyword = (document.getElementById('cariNamaHadir')?.value || '').trim().toLowerCase();
+        const statusFilter = document.getElementById('filterStatusHadir')?.value || 'Semua';
+
+        const filtered = (globalKehadiranHariIni || []).filter(d => {
+            const matchNama = !keyword || String(d.nama || '').toLowerCase().includes(keyword);
+            const matchStatus = statusFilter === 'Semua' || String(d.status || '') === statusFilter;
+            return matchNama && matchStatus;
+        });
+
+        const infoEl = document.getElementById('hadirCountInfo');
+        if (infoEl) infoEl.innerText = `${filtered.length} / ${globalKehadiranHariIni.length} data`;
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="11" class="p-4 text-center text-gray-500">Tidak ada data yang sesuai dengan filter.</td></tr>';
+            return;
+        }
 
         let htmlContent = '';
-        data.forEach((d, idx) => {
-           let statusColor = d.status === 'Hadir' ? 'text-green-600' : (d.status === 'Masuk' ? 'text-blue-600' : (d.status === 'Pending' ? 'text-yellow-600' : 'text-gray-600'));
-           let apelText = d.apel === 'Ap' ? '<span class="text-green-600 font-bold">Apel</span>' : (d.apel === 'T' ? '<span class="text-red-600 font-bold">Tidak Apel</span>' : '-');
-           let lokasiKet = d.lokasi ? d.lokasi : (d.ketLuar ? d.ketLuar : '-');
-           let safeLokasiKet = lokasiKet.replace(/"/g, "&quot;");
-           let telat = (d.terlambat && d.terlambat > 0) ? `<span class="text-red-500 font-bold">${d.terlambat}</span>` : '-';
-           let cepat = (d.cepat && d.cepat > 0) ? `<span class="text-yellow-600 font-bold">${d.cepat}</span>` : '-';
-           let shiftDisplay = '-';
-           
-           if(d.shift !== '-' && d.shift !== '') {
-               shiftDisplay = `<span class="font-bold">${d.shift}</span>`;
-               if(d.shiftKet) shiftDisplay += `<br><span class="text-[10px] text-gray-500 leading-none block mt-0.5">${d.shiftKet}</span>`;
-           }
-           let imgHtml = '';
-           if(d.fotoMasuk) imgHtml += getPhotoHtml(d.fotoMasuk, d.nama, 'Masuk');
-           if(d.fotoPulang) imgHtml += getPhotoHtml(d.fotoPulang, d.nama, 'Pulang');
-           if(!imgHtml) imgHtml = '<span class="text-[10px] text-gray-400 italic">Belum Ada</span>';
+        filtered.forEach((d, idx) => {
+            const statusColor =
+                d.status === 'Hadir' ? 'text-green-600' :
+                d.status === 'Masuk' ? 'text-blue-600' :
+                d.status === 'Pending' ? 'text-yellow-600' : 'text-gray-600';
 
-           let row = `<tr class="hover:bg-gray-50">
-             <td class="p-2 border border-gray-200 text-center font-bold text-gray-500">${idx + 1}</td>
-             <td class="p-2 border border-gray-200 text-center leading-none">${imgHtml}</td>
-             <td class="p-2 border border-gray-200">${d.nama}</td>
-             <td class="p-2 border border-gray-200 text-center">${d.masuk || '-'}</td>
-             <td class="p-2 border border-gray-200 text-center">${d.pulang || '-'}</td>
-             <td class="p-2 border border-gray-200 text-center leading-tight">${shiftDisplay}</td>
-             <td class="p-2 border border-gray-200 font-bold ${statusColor} text-center">${d.status}</td>
-             <td class="p-2 border border-gray-200 max-w-[220px] truncate" title="${safeLokasiKet}">${lokasiKet}</td>
-             <td class="p-2 border border-gray-200 text-center">${apelText}</td>
-             <td class="p-2 border border-gray-200 text-center">${telat}</td>
-             <td class="p-2 border border-gray-200 text-center">${cepat}</td>
-           </tr>`;
-           htmlContent += row;
+            const apelText =
+                d.apel === 'Ap' ? '<span class="text-green-600 font-bold">Apel</span>' :
+                d.apel === 'T' ? '<span class="text-red-600 font-bold">Tidak Apel</span>' : '-';
+
+            const lokasiKet = d.lokasi ? d.lokasi : (d.ketLuar ? d.ketLuar : '-');
+            const safeLokasiKet = escapeAttrHadir(lokasiKet);
+            const safeNama = escapeAttrHadir(d.nama || '-');
+
+            const telat = (d.terlambat && Number(d.terlambat) > 0)
+                ? `<span class="text-red-500 font-bold">${escapeAttrHadir(d.terlambat)}</span>` : '-';
+            const cepat = (d.cepat && Number(d.cepat) > 0)
+                ? `<span class="text-yellow-600 font-bold">${escapeAttrHadir(d.cepat)}</span>` : '-';
+
+            let shiftDisplay = '-';
+            if (d.shift && d.shift !== '-') {
+                shiftDisplay = `<span class="font-bold">${escapeAttrHadir(d.shift)}</span>`;
+                if (d.shiftKet) {
+                    shiftDisplay += `<br><span class="text-[10px] text-gray-500 leading-none block mt-0.5">${escapeAttrHadir(d.shiftKet)}</span>`;
+                }
+            }
+
+            let imgHtml = '';
+            if (d.fotoMasuk) imgHtml += getPhotoHtml(d.fotoMasuk, d.nama, 'Masuk');
+            if (d.fotoPulang) imgHtml += getPhotoHtml(d.fotoPulang, d.nama, 'Pulang');
+            if (!imgHtml) imgHtml = '<span class="text-[10px] text-gray-400 italic">Belum Ada</span>';
+
+            htmlContent += `
+              <tr class="hover:bg-gray-50">
+                <td class="p-2 border border-gray-200 text-center font-bold text-gray-500">${idx + 1}</td>
+                <td class="p-2 border border-gray-200 text-center leading-none">${imgHtml}</td>
+                <td class="p-2 border border-gray-200">${safeNama}</td>
+                <td class="p-2 border border-gray-200 text-center">${escapeAttrHadir(d.masuk || '-')}</td>
+                <td class="p-2 border border-gray-200 text-center">${escapeAttrHadir(d.pulang || '-')}</td>
+                <td class="p-2 border border-gray-200 text-center leading-tight">${shiftDisplay}</td>
+                <td class="p-2 border border-gray-200 font-bold ${statusColor} text-center">${escapeAttrHadir(d.status || '-')}</td>
+                <td class="p-2 border border-gray-200 max-w-[220px] truncate" title="${safeLokasiKet}">${safeLokasiKet}</td>
+                <td class="p-2 border border-gray-200 text-center">${apelText}</td>
+                <td class="p-2 border border-gray-200 text-center">${telat}</td>
+                <td class="p-2 border border-gray-200 text-center">${cepat}</td>
+              </tr>`;
         });
+
         tbody.innerHTML = htmlContent;
-        lucide.createIcons();
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
     }
+
+    function renderTabelKehadiranUI(data) {
+        globalKehadiranHariIni = Array.isArray(data) ? data : [];
+        renderRekapStatusHadirHariIni();
+
+        const tbody = document.getElementById('tbKehadiranHariIni');
+        if (!tbody) return;
+
+        if (globalKehadiranHariIni.length === 0) {
+            const infoEl = document.getElementById('hadirCountInfo');
+            if (infoEl) infoEl.innerText = '0 / 0 data';
+            tbody.innerHTML = '<tr><td colspan="11" class="p-4 text-center text-gray-500">Belum ada data kehadiran hari ini.</td></tr>';
+            return;
+        }
+        applyFilterHadirHariIni();
+    }
+    
+
 
     function toggleRuangan(val) {
       if(val === 'Dalam Gedung') {
@@ -3404,7 +3637,11 @@
         <tr><td class="p-2">${d.nip}</td>
         <td class="p-2">${d.nama}</td>
         <td class="p-2 font-bold">${d.role}</td>
-        <td class="p-2">${d.unit || '-'}</td>
+        <td class="p-2">${d.unit || '-'}</td>  
+        <td class="p-2">${d.tugasApel}</td>
+        <td class="p-2">${d.ruangBertugas}</td>
+        <td class="p-2 text-center">
+        <button onclick="hapusWajah('${d.nip}')" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-red-600 mr-1 shadow-sm">Resset</button>      
         <td class="p-2 text-center">
         <button onclick="hapusKaryawan('${d.nip}')" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-red-600 mr-1 shadow-sm">Hapus</button>
         <button onclick="bukaEditKaryawan('${d.nip}', '${d.nama}', '${d.unit}', '${d.role}')" class="bg-yellow-500 text-white px-2 py-1 rounded text-[10px] font-bold hover:bg-yellow-600 mr-1 shadow-sm">Edit</button>
@@ -5573,6 +5810,89 @@ function downloadJadwalExcel() {
       if (btnUpdate) btnUpdate.classList.remove('hidden-view');
     }
   }
+
+    const DAFTAR_STATUS_HADIR = [
+        'Hadir',
+        'Masuk',
+        'Pending',
+        'Belum Scan',
+        'Belum Konfirmasi',
+        'Libur',
+        'Izin',
+        'Sakit',
+        'Dinas Luar',
+        'Lepas Piket',
+        'Libur Piket',
+        'Alpa'
+    ];
+
+    function getStatusCardStyle(status, isActive) {
+        const ring = isActive ? 'ring-2 ring-blue-500 border-blue-400' : 'border-gray-200 hover:border-gray-300';
+        const styles = {
+            'Hadir':            `bg-green-50 text-green-700 ${ring}`,
+            'Masuk':            `bg-blue-50 text-blue-700 ${ring}`,
+            'Pending':          `bg-amber-50 text-amber-700 ${ring}`,
+            'Belum Scan':       `bg-slate-50 text-slate-700 ${ring}`,
+            'Belum Konfirmasi': `bg-orange-50 text-orange-700 ${ring}`,
+            'Libur':            `bg-cyan-50 text-cyan-700 ${ring}`,
+            'Izin':             `bg-indigo-50 text-indigo-700 ${ring}`,
+            'Sakit':            `bg-rose-50 text-rose-700 ${ring}`,
+            'Dinas Luar':       `bg-purple-50 text-purple-700 ${ring}`,
+            'Lepas Piket':      `bg-teal-50 text-teal-700 ${ring}`,
+            'Libur Piket':      `bg-sky-50 text-sky-700 ${ring}`,
+            'Alpa':             `bg-red-50 text-red-700 ${ring}`
+        };
+        return styles[status] || `bg-gray-50 text-gray-700 ${ring}`;
+    }
+
+    function pilihFilterStatusHadir(status) {
+        const selectEl = document.getElementById('filterStatusHadir');
+        if (!selectEl) return;
+        selectEl.value = (selectEl.value === status) ? 'Semua' : status;
+        applyFilterHadirHariIni();
+    }
+
+    function renderRekapStatusHadirHariIni() {
+        const container = document.getElementById('rekapStatusHadirHariIni');
+        if (!container) return;
+
+        const data = Array.isArray(globalKehadiranHariIni) ? globalKehadiranHariIni : [];
+        const activeStatus = document.getElementById('filterStatusHadir')?.value || 'Semua';
+
+        const counts = {};
+        DAFTAR_STATUS_HADIR.forEach(st => { counts[st] = 0; });
+
+        data.forEach(d => {
+            const st = String(d.status || '').trim();
+            if (!st) return;
+            counts[st] = (counts[st] || 0) + 1;
+        });
+
+        const allStatuses = Array.from(new Set([
+            ...DAFTAR_STATUS_HADIR,
+            ...Object.keys(counts).filter(k => !DAFTAR_STATUS_HADIR.includes(k))
+        ]));
+
+        const totalCard = `
+            <button type="button" onclick="pilihFilterStatusHadir('Semua')"
+                class="text-left p-3 rounded-lg border transition cursor-pointer ${activeStatus === 'Semua' ? 'bg-gray-800 text-white border-gray-800 ring-2 ring-gray-400' : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-50'}">
+                <div class="text-[11px] font-semibold opacity-80 truncate">Total Pegawai</div>
+                <div class="text-xl font-extrabold mt-0.5">${data.length}</div>
+            </button>`;
+
+        const statusCards = allStatuses.map(st => {
+            const isActive = activeStatus === st;
+            const styleClass = getStatusCardStyle(st, isActive);
+            return `
+                <button type="button" onclick="pilihFilterStatusHadir('${escapeAttrHadir(st)}')"
+                    class="text-left p-3 rounded-lg border transition cursor-pointer ${styleClass}">
+                    <div class="text-[11px] font-semibold truncate">${escapeAttrHadir(st)}</div>
+                    <div class="text-xl font-extrabold mt-0.5">${counts[st] || 0}</div>
+                </button>`;
+        }).join('');
+
+        container.innerHTML = totalCard + statusCards;
+    }
 
 </script>
 </body>
