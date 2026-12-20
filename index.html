@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KaliberAbsen14</title>
+  <title>KaliberAbsen146</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
@@ -369,7 +369,7 @@
           </div>
         </div>
       </div>
-      <span class="letter-anim">A</span><span class="letter-anim">B</span><span class="letter-anim">S</span><span class="letter-anim">E</span><span class="letter-anim">N</span><span class="letter-anim">&nbsp;</span><span class="letter-anim">' '</span><span class="letter-anim">1</span><span class="letter-anim">.</span><span class="letter-anim">4</span><span class="letter-anim">.</span><span class="letter-anim">2</span>
+      <span class="letter-anim">A</span><span class="letter-anim">B</span><span class="letter-anim">S</span><span class="letter-anim">E</span><span class="letter-anim">N</span><span class="letter-anim">&nbsp;</span><span class="letter-anim">' '</span><span class="letter-anim">1</span><span class="letter-anim">.</span><span class="letter-anim">4</span><span class="letter-anim">.</span><span class="letter-anim">6</span>
             <p class="text-gray-500 text-sm">Masuk dengan NIP & Password</p>    
     </div>
 
@@ -409,7 +409,7 @@
       <button onclick="toggleDesktopSidebar()" class="hidden md:block text-gray-600 hover:bg-gray-100 p-2 rounded-lg transition"><i data-lucide="menu"></i></button>
         <img src="https://static.wixstatic.com/media/35bdc2_d5057241e0654755a91239521f75214c~mv2.png"
        style="width:38px; height:38px;">
-        <h1 class="text-lg font-bold text-blue-600">KALIBER Absensi 1.4</h1>
+        <h1 class="text-lg font-bold text-blue-600">KALIBER Absensi 1.4.6</h1>
         
       </div>
       <div class="flex items-center gap-4">
@@ -1612,7 +1612,7 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwTcnpivGTwIykG_xJzqMBH9e49AFKt0wnH4nIi0giYoxoEI0KyIfe2n5Caz6THc0oo/exec'; // Pastikan URL Anda benar
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzdfXLYeigEv-UiC-_DkTydBkV7yFdTf48pnhKvkosWN_ssjmn44vfbGPVFAJxhotA1/exec'; // Pastikan URL Anda benar
 
     async function gasApi(action, params = {}) {
       // Buat controller untuk membatasi waktu loading (Timeout 15 detik)
@@ -1943,8 +1943,7 @@
 
       if (isKaryawanLvl) {
         nav.innerHTML += createMenu('home', 'Beranda', 'secKarBeranda');
-        nav.innerHTML += createMenu('users', 'Hadir Hari Ini', 'secHadirHariIni');
-        nav.innerHTML += createMenu('calendar', 'Kehadiran', 'viewKehadiranHariIni');
+        nav.innerHTML += createMenu('users', 'Daftar Kehadiran', 'secHadirHariIni');        
         nav.innerHTML += createMenu('credit-card', 'Kartu Saya', 'secKarKartu');
         nav.innerHTML += createMenu('calendar', 'Jadwal Saya', 'secKarJadwal');
         if (role === 'Kepegawaian') {nav.innerHTML += createMenu('activity', 'Monitoring Absensi', 'secAdminMonitor');}        
