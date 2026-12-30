@@ -440,14 +440,11 @@
         <section id="secKarBeranda" class="hidden-view space-y-6">
           <div class="bg-white p-6 rounded-xl shadow-sm">
             <div class="flex justify-between items-center mb-4">
-              <div>
-                <div class="flex items-center gap-2">
-                  <h2 class="text-xl font-bold">Status Hari Ini</h2>
-                  <button type="button" onclick="loadStatusBeranda()" class="text-blue-500 hover:bg-blue-100 p-1.5 rounded-md transition shadow-sm border border-transparent hover:border-blue-200" title="Muat Ulang Status">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                  </button>
-                </div>
-                <p id="berandaNamaAkun" class="text-sm font-semibold text-blue-600 mt-0.5">-</p>
+              <div class="flex items-center gap-2">
+                <h2 class="text-xl font-bold">Status Hari Ini</h2>
+                <button type="button" onclick="loadStatusBeranda()" class="text-blue-500 hover:bg-blue-100 p-1.5 rounded-md transition shadow-sm border border-transparent hover:border-blue-200" title="Muat Ulang Status">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
               </div>
               <div id="statusAbsenBadge" class="inline-block px-4 py-2 rounded-full text-white font-bold bg-gray-400 text-sm md:text-base text-center transition-all">Memuat...</div>
             </div>
@@ -1338,18 +1335,7 @@
           <div class="bg-white p-6 rounded-xl shadow-sm table-container">
             <h3 class="font-bold text-lg mb-2">4. Detail Waktu & Keterlambatan</h3>
             <table class="w-full text-sm border text-left" id="tblLap4">
-              <thead class="bg-gray-100">
-                <tr>
-                  <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" onclick="sortLap4('tgl')">Tgl <span id="sortIconLap4_tgl" class="sort-icon">↑</span></th>
-                  <th class="p-2">NIP</th>
-                  <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" onclick="sortLap4('nama')">Nama <span id="sortIconLap4_nama" class="sort-icon">⇅</span></th>
-                  <th class="p-2">Masuk</th>
-                  <th class="p-2">Pulang</th>
-                  <th class="p-2">Status</th>
-                  <th class="p-2">Telat(m)</th>
-                  <th class="p-2">Cepat(m)</th>
-                </tr>
-              </thead>
+              <thead class="bg-gray-100"><tr><th class="p-2">Tgl</th><th class="p-2">NIP</th><th class="p-2">Nama</th><th class="p-2">Masuk</th><th class="p-2">Pulang</th><th class="p-2">Status</th><th class="p-2">Telat(m)</th><th class="p-2">Cepat(m)</th></tr></thead>
               <tbody id="tbLap4" class="divide-y"></tbody>
             </table>
           </div>
@@ -1556,46 +1542,32 @@
     // ==========================================
     // 1. KONFIGURASI API & FETCH WRAPPER (ANTI HANG)
     // ==========================================
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycby7TabFbJ1O-VNFBXtcO1vSN6gtZ33Ajoe5epJbclbT-8xdsHwu1HsWbo5TVP0aY1A/exec';
+    const API_URL = 'https://<PROJECT_REF>.supabase.co/functions/v1/absen-api';
 
-    async function gasApi(action, params = {}) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+	async function gasApi(action, params = {}) {
+	  const controller = new AbortController();
+	  const timeoutId = setTimeout(() => controller.abort(), 15000);
+	  try {
+		const res = await fetch(API_URL, {
+		  method: 'POST',
+		  headers: { 'Content-Type': 'application/json' },
+		  body: JSON.stringify({ action, ...params }),
+		  signal: controller.signal
+		});
+		clearTimeout(timeoutId);
+		return await res.json();
+	  } catch (err) {
+		clearTimeout(timeoutId);
+		return { success: false, message: 'Gagal terhubung ke server Supabase.' };
+	  }
+	}
 
-      try {
-        const response = await fetch(GAS_URL, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: action, ...params }),
-          signal: controller.signal
-        });
 
-        clearTimeout(timeoutId);
-        if (!response.ok) throw new Error("Server mengembalikan error");
-        return await response.json();
-      } catch (err) {
-        clearTimeout(timeoutId);
-        console.error("Fetch Error:", err);
-        if (err.name === 'AbortError') {
-          return { success: false, message: "Koneksi lambat (Timeout). Server butuh waktu terlalu lama, coba lagi." };
-        }
-        return { success: false, message: "Jaringan terputus / Gagal terhubung ke server." };
-      }
-    }
+    function getPhotoHtml(url) {
+	  if (!url) return '<span class="text-gray-400">-</span>';
+	  return `<img src="${url}" alt="Foto" class="w-12 h-12 object-cover rounded border cursor-pointer" onclick="window.open('${url}', '_blank')">`;
+	}
 
-    function getPhotoHtml(url, namaUser, jenis) {
-      if (!url || url === '-') return '';
-      let match = url.match(/id=([a-zA-Z0-9_-]+)/) || url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      let imgSrc = match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800` : url;
-      let safeNama = String(namaUser || '').replace(/'/g, "\\'");
-      return `
-        <div class="relative w-8 h-8 md:w-10 md:h-10 inline-block mx-0.5 cursor-pointer group" onclick="showPopupFoto('${url}', 'Foto ${jenis}: ${safeNama}')" title="Klik untuk perbesar">
-          <img src="${imgSrc}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover rounded shadow-sm border border-gray-200 group-hover:scale-110 transition-transform">
-          <div class="hidden absolute inset-0 bg-gray-100 border border-gray-200 rounded flex-col items-center justify-center text-red-400" title="Gagal memuat gambar"><i data-lucide="image-off" class="w-4 h-4"></i></div>
-        </div>
-      `;
-    }
 
     // ==========================================
     // TOAST NOTIFICATION MANAGER
@@ -1861,8 +1833,6 @@
       showView('viewMain');
       document.getElementById('headerName').innerText = currentUser.nama;
       document.getElementById('headerRole').innerText = currentUser.role;
-      const berandaNamaEl = document.getElementById('berandaNamaAkun');
-      if (berandaNamaEl) berandaNamaEl.innerText = currentUser.nama || '-';
       document.getElementById('sidebar').classList.remove('hidden-view');
 
       const nav = document.getElementById('navMenu');
@@ -1943,7 +1913,24 @@
       setText('profTugasApel', currentUser.tugasApel);
       setText('profRuangBertugas', currentUser.ruangBertugas);
       setText('profStatusAkun', currentUser.statusAkun || 'Aktif');
+
       updateProfileFaceStatus(currentUser);
+    }
+
+    function submitGantiPassword() {
+      const pass1 = document.getElementById('profPassBaru').value;
+      const pass2 = document.getElementById('profPassKonfirm').value;
+      if (!pass1 || !pass2) return alert("Silahkan masukkan password baru dan konfirmasi password!");
+      if (pass1 !== pass2) return alert("Konfirmasi password tidak cocok dengan password baru!");
+
+      let tid = toastManager.show("Menyimpan password baru...");
+      gasApi('gantiPasswordUser', { nip: currentUser.nip, newPass: pass1 }).then(res => {
+        toastManager.finish(tid, res.success, res.message);
+        if (res.success) {
+          document.getElementById('profPassBaru').value = '';
+          document.getElementById('profPassKonfirm').value = '';
+        }
+      });
     }
 
     function startRealtimeUpdates() {
@@ -3718,27 +3705,27 @@
         payload.push({ nip: u.nip, dates: rowDates });
       });
       let tid = toastManager.show("Menyimpan Jadwal...");
-      gasApi('saveJadwalBulan', { bln, thn, payloadList: payload }).then(res => toastManager.finish(tid, res.success, res.message || "Jadwal berhasil disimpan"));
+      gasApi('saveJadwalBulan', { bln, thn, payload }).then(res => toastManager.finish(tid, res.success, res.message));
     }
 
     function loadApprovalJadwalUnit() {
       const bln = document.getElementById('apprJadBulan').value;
       const thn = document.getElementById('apprJadTahun').value;
       let tid = toastManager.show("Memuat Pengajuan Unit...");
-      gasApi('getDraftJadwalAllUnits', { bln, thn }).then(data => {
+      gasApi('getApprovalJadwalUnit', { bln, thn }).then(data => {
         toastManager.finish(tid, true, "Data dimuat");
         const tb = document.getElementById('tbAdminApprJadwal');
-        if (!Array.isArray(data) || data.length === 0) {
+        if (!data || data.length === 0) {
           tb.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">Belum ada pengajuan jadwal unit pada bulan ini.</td></tr>';
           return;
         }
         tb.innerHTML = data.map(d => {
           let sCol = d.status === 'Diterima' ? 'text-green-600' : (d.status === 'Ditolak' ? 'text-red-500' : 'text-yellow-600');
           let aksi = `<span class="text-gray-400 text-xs italic">Selesai diproses</span>`;
-          if (d.status === 'Menunggu' || d.status === 'Draft') {
-            aksi = `<button type="button" onclick="prosesApprUnit('${d.unit}', '${bln}', '${thn}', 'Diterima')" class="bg-green-500 text-white px-3 py-1 rounded text-xs font-bold mr-1 hover:bg-green-600 shadow-sm">Terima & Terbitkan</button>`;
+          if (d.status === 'Menunggu') {
+            aksi = `<button type="button" onclick="prosesApprUnit('${d.unit}', '${bln}', '${thn}', 'Diterima')" class="bg-green-500 text-white px-3 py-1 rounded text-xs font-bold mr-1 hover:bg-green-600 shadow-sm">Terima & Terbitkan</button><button type="button" onclick="prosesApprUnit('${d.unit}', '${bln}', '${thn}', 'Ditolak')" class="bg-red-500 text-white px-3 py-1 rounded text-xs font-bold hover:bg-red-600 shadow-sm">Tolak</button>`;
           }
-          return `<tr class="hover:bg-gray-50"><td class="p-2 border font-bold text-gray-800">${d.unit}</td><td class="p-2 border">${d.koordinator || '-'}</td><td class="p-2 border text-center font-bold ${sCol}">${d.status}</td><td class="p-2 border text-center">${aksi}</td></tr>`;
+          return `<tr class="hover:bg-gray-50"><td class="p-2 border font-bold text-gray-800">${d.unit}</td><td class="p-2 border">${d.koordinator}</td><td class="p-2 border text-center font-bold ${sCol}">${d.status}</td><td class="p-2 border text-center">${aksi}</td></tr>`;
         }).join('');
       });
     }
@@ -3746,7 +3733,7 @@
     function prosesApprUnit(unit, bln, thn, status) {
       if (!confirm(`Yakin ingin ${status.toUpperCase()} jadwal Unit ${unit}?`)) return;
       let tid = toastManager.show("Memproses...");
-      gasApi('approveJadwalUnitAdmin', { unit, bln, thn }).then(res => {
+      gasApi('prosesApprovalJadwalUnit', { unit, bln, thn, status }).then(res => {
         toastManager.finish(tid, res.success, res.message);
         if (res.success) loadApprovalJadwalUnit();
       });
@@ -3760,7 +3747,7 @@
       let tid = toastManager.show("Memuat Riwayat Tukar/Ganti...");
       gasApi('getAllTukarShiftAdmin').then(data => {
         toastManager.finish(tid, true, "Data dimuat");
-        globalAdminTukarData = Array.isArray(data) ? data : [];
+        globalAdminTukarData = data;
         applyAdminTukarFilter();
       });
     }
@@ -3772,12 +3759,10 @@
     function renderAdminTukarTable() {
       const fBln = parseInt(document.getElementById('filterAdminTukarBulan').value);
       const fThn = parseInt(document.getElementById('filterAdminTukarTahun').value);
-      let filtered = (globalAdminTukarData || []).filter(d => {
-        const rawTgl = d.tglSaya || d.pTgl || '';
-        if (!rawTgl) return false;
-        let parts = rawTgl.toString().substring(0, 10).split('-');
-        if (parts.length !== 3) return false;
-        return (parseInt(parts[1], 10) === fBln && parseInt(parts[0], 10) === fThn);
+      let filtered = globalAdminTukarData.filter(d => {
+        if (!d.pTgl) return false;
+        let parts = d.pTgl.split('-');
+        return (parseInt(parts[1]) === fBln && parseInt(parts[0]) === fThn);
       });
       let totalItems = filtered.length; let perPage = adminTukarItemsPerPage; let totalPages = Math.ceil(totalItems / perPage);
       if (currentAdminTukarPage > totalPages) currentAdminTukarPage = totalPages || 1;
@@ -3789,14 +3774,7 @@
       else {
         tb.innerHTML = pageData.map(d => {
           let sCol = d.status === 'Disetujui' ? 'text-green-600' : (d.status === 'Ditolak' ? 'text-red-500' : 'text-orange-500');
-          let waktu = d.dibuat || d.waktu || '-';
-          let pNama = d.pengusul || d.pNama || '-';
-          let tNama = d.penerima || d.tNama || '-';
-          let pTgl = (d.tglSaya || d.pTgl || '-').toString().substring(0, 10);
-          let tTgl = (d.tglTarget || d.tTgl || '-').toString().substring(0, 10);
-          let pShift = d.shiftSaya || d.pShift || '-';
-          let tShift = d.shiftTarget || d.tShift || '-';
-          return `<tr class="hover:bg-gray-50"><td class="p-2 border">${waktu}</td><td class="p-2 border font-bold text-blue-600">${d.jenis || '-'}</td><td class="p-2 border">${pNama}</td><td class="p-2 border">${tNama}</td><td class="p-2 border">${pTgl} (${pShift})</td><td class="p-2 border">${tTgl} (${tShift})</td><td class="p-2 border font-bold text-center ${sCol}">${d.status || '-'}</td></tr>`;
+          return `<tr class="hover:bg-gray-50"><td class="p-2 border">${d.waktu}</td><td class="p-2 border font-bold text-blue-600">${d.jenis}</td><td class="p-2 border">${d.pNama}</td><td class="p-2 border">${d.tNama}</td><td class="p-2 border">${d.pTgl} (${d.pShift})</td><td class="p-2 border">${d.tTgl} (${d.tShift})</td><td class="p-2 border font-bold text-center ${sCol}">${d.status}</td></tr>`;
         }).join('');
       }
       let infoText = totalItems === 0 ? "0 data" : `${startIndex + 1}-${Math.min(endIndex, totalItems)} dari ${totalItems}`;
@@ -3810,127 +3788,13 @@
     }
 
     let currentLapData = null;
-    let lap4SortState = { col: 'tgl', dir: 'asc' };
-
-    function renderLap4Table() {
-      if (!currentLapData || !Array.isArray(currentLapData.detailWaktu)) return;
-      const sorted = [...currentLapData.detailWaktu].sort((a, b) => {
-        const col = lap4SortState.col;
-        const dir = lap4SortState.dir === 'asc' ? 1 : -1;
-        if (col === 'tgl') {
-          return (String(a.tgl || '').localeCompare(String(b.tgl || '')) || String(a.nama || '').localeCompare(String(b.nama || ''))) * dir;
-        }
-        return (String(a.nama || '').localeCompare(String(b.nama || '')) || String(a.tgl || '').localeCompare(String(b.tgl || ''))) * dir;
-      });
-
-      const iconTgl = document.getElementById('sortIconLap4_tgl');
-      const iconNama = document.getElementById('sortIconLap4_nama');
-      if (iconTgl) iconTgl.innerText = lap4SortState.col === 'tgl' ? (lap4SortState.dir === 'asc' ? '↑' : '↓') : '⇅';
-      if (iconNama) iconNama.innerText = lap4SortState.col === 'nama' ? (lap4SortState.dir === 'asc' ? '↑' : '↓') : '⇅';
-
-      document.getElementById('tbLap4').innerHTML = sorted.map(d => `<tr class="hover:bg-gray-50"><td class="p-2">${d.tgl}</td><td class="p-2">${d.nip}</td><td class="p-2">${d.nama}</td><td class="p-2">${d.masuk || '-'}</td><td class="p-2">${d.pulang || '-'}</td><td class="p-2 font-bold">${d.status}</td><td class="p-2 text-red-500 font-bold">${d.telat > 0 ? d.telat : '-'}</td><td class="p-2 text-yellow-600 font-bold">${d.cepat > 0 ? d.cepat : '-'}</td></tr>`).join('');
-    }
-
-    function sortLap4(col) {
-      if (lap4SortState.col === col) {
-        lap4SortState.dir = lap4SortState.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        lap4SortState.col = col;
-        lap4SortState.dir = 'asc';
-      }
-      renderLap4Table();
-    }
 
     function loadLaporan() {
-      const bln = parseInt(document.getElementById('lapBulan').value, 10);
-      const thn = parseInt(document.getElementById('lapTahun').value, 10);
+      const bln = parseInt(document.getElementById('lapBulan').value);
+      const thn = parseInt(document.getElementById('lapTahun').value);
       const jHari = new Date(thn, bln, 0).getDate();
       let tid = toastManager.show("Menghasilkan Laporan...");
-      gasApi('getLaporanMentah', { bulan: bln, tahun: thn }).then(rawData => {
-        if (!Array.isArray(rawData)) {
-          toastManager.finish(tid, false, (rawData && rawData.message) || "Gagal memuat data laporan.");
-          return;
-        }
-
-        const userMap = {};
-        rawData.forEach(item => {
-          const nip = String(item.nip || '').trim();
-          if (!nip) return;
-          if (!userMap[nip]) {
-            userMap[nip] = {
-              nip: nip,
-              nama: item.nama || nip,
-              matriks: { nip: nip, nama: item.nama || nip, days: {}, HK: 0, H: 0, M: 0, I: 0, S: 0, DL: 0, A: 0, LP: 0, LbP: 0, totTelat: 0, totCepat: 0, persen: 0 },
-              apel: { nip: nip, nama: item.nama || nip, days: {}, totAp: 0, totT: 0, totApel: 0, persen: 0 },
-              waktu: { nip: nip, nama: item.nama || nip, days: {} }
-            };
-          }
-          const tglStr = String(item.tgl || '').substring(0, 10);
-          const day = parseInt(tglStr.split('-')[2], 10);
-          if (isNaN(day) || day < 1 || day > jHari) return;
-
-          const status = String(item.status || '').trim();
-          const telat = parseInt(item.terlambat, 10) || 0;
-          const cepat = parseInt(item.cepat, 10) || 0;
-          let apel = String(item.apel || '-').trim();
-          const masuk = (item.masuk && item.masuk !== '-') ? String(item.masuk) : '';
-          const pulang = (item.pulang && item.pulang !== '-') ? String(item.pulang) : '';
-
-          if (status === 'Alpa' || status === 'Izin' || status === 'Cuti' || status === 'Sakit') {
-            apel = 'T';
-          }
-
-          const m = userMap[nip].matriks;
-          const ap = userMap[nip].apel;
-          const wk = userMap[nip].waktu;
-
-          let kode = '-';
-          if (status === 'Hadir') { kode = 'H'; m.H++; m.HK++; }
-          else if (status === 'Masuk') { kode = 'M'; m.M++; m.HK++; }
-          else if (status === 'Izin' || status === 'Cuti') { kode = 'I'; m.I++; m.HK++; }
-          else if (status === 'Sakit') { kode = 'S'; m.S++; m.HK++; }
-          else if (status === 'Dinas Luar') { kode = 'DL'; m.DL++; m.HK++; }
-          else if (status === 'Alpa') { kode = 'A'; m.A++; m.HK++; }
-          else if (status === 'Lepas Piket') { kode = 'LP'; m.LP++; }
-          else if (status === 'Libur Piket') { kode = 'LbP'; m.LbP++; }
-          else if (status === 'Libur') { kode = '-'; }
-          else if (status) { kode = status.substring(0, 2); }
-
-          m.days[day] = kode;
-          m.totTelat += telat;
-          m.totCepat += cepat;
-
-          ap.days[day] = (apel === 'Ap' || apel === 'T') ? apel : '-';
-          if (apel === 'Ap') { ap.totAp++; ap.totApel++; }
-          else if (apel === 'T') { ap.totT++; ap.totApel++; }
-
-          wk.days[day] = { masuk: masuk, pulang: pulang, status: status || '-', telat: telat, cepat: cepat };
-        });
-
-        const usersList = Object.values(userMap).sort((a, b) => a.nama.localeCompare(b.nama));
-        const matriks = usersList.map(u => {
-          const m = u.matriks;
-          m.persen = m.HK > 0 ? Math.round(((m.H + m.DL + m.M) / m.HK) * 100) : 0;
-          return m;
-        });
-        const matriksApel = usersList.map(u => {
-          const ap = u.apel;
-          ap.persen = ap.totApel > 0 ? Math.round((ap.totAp / ap.totApel) * 100) : 0;
-          return ap;
-        });
-        const matriksWaktu = usersList.map(u => u.waktu);
-        const detailWaktu = rawData.map(item => ({
-          tgl: String(item.tgl || '').substring(0, 10),
-          nip: item.nip || '-',
-          nama: item.nama || '-',
-          masuk: item.masuk || '-',
-          pulang: item.pulang || '-',
-          status: item.status || '-',
-          telat: parseInt(item.terlambat, 10) || 0,
-          cepat: parseInt(item.cepat, 10) || 0
-        })).sort((a, b) => a.tgl.localeCompare(b.tgl) || a.nama.localeCompare(b.nama));
-
-        const res = { matriks, matriksApel, matriksWaktu, detailWaktu };
+      gasApi('getLaporan', { bln, thn }).then(res => {
         currentLapData = res;
         toastManager.finish(tid, true, "Laporan Selesai");
 
@@ -3986,7 +3850,7 @@
           return r;
         }).join('');
 
-        renderLap4Table();
+        document.getElementById('tbLap4').innerHTML = res.detailWaktu.map(d => `<tr class="hover:bg-gray-50"><td class="p-2">${d.tgl}</td><td class="p-2">${d.nip}</td><td class="p-2">${d.nama}</td><td class="p-2">${d.masuk || '-'}</td><td class="p-2">${d.pulang || '-'}</td><td class="p-2 font-bold">${d.status}</td><td class="p-2 text-red-500 font-bold">${d.telat > 0 ? d.telat : '-'}</td><td class="p-2 text-yellow-600 font-bold">${d.cepat > 0 ? d.cepat : '-'}</td></tr>`).join('');
       });
     }
 
@@ -4067,19 +3931,7 @@
       const tbl4Data = [['DETAIL WAKTU & KETERLAMBATAN (LIST)'], [`BULAN: ${bln} TAHUN: ${thn}`], []];
       const h4 = ['Tanggal', 'NIP', 'Nama', 'Masuk', 'Pulang', 'Status', 'Terlambat(m)', 'Cepat(m)'];
       tbl4Data.push(h4);
-      const grouped4 = {};
-      currentLapData.detailWaktu.forEach(d => {
-        const key = String(d.nip || d.nama || '-');
-        if (!grouped4[key]) grouped4[key] = { nip: d.nip || '-', nama: d.nama || '-', rows: [], subTelat: 0, subCepat: 0 };
-        grouped4[key].rows.push(d);
-        grouped4[key].subTelat += (parseInt(d.telat, 10) || 0);
-        grouped4[key].subCepat += (parseInt(d.cepat, 10) || 0);
-      });
-      Object.values(grouped4).sort((a, b) => a.nama.localeCompare(b.nama)).forEach(g => {
-        g.rows.sort((a, b) => (parseInt(String(a.tgl || '').split('-')[2], 10) || 0) - (parseInt(String(b.tgl || '').split('-')[2], 10) || 0));
-        g.rows.forEach(d => tbl4Data.push([d.tgl, d.nip, d.nama, d.masuk, d.pulang, d.status, d.telat, d.cepat]));
-        tbl4Data.push(['', '', `Subtotal ${g.nama}`, '', '', '', g.subTelat, g.subCepat]);
-      });
+      currentLapData.detailWaktu.forEach(d => tbl4Data.push([d.tgl, d.nip, d.nama, d.masuk, d.pulang, d.status, d.telat, d.cepat]));
       const ws4 = XLSX.utils.aoa_to_sheet(tbl4Data); applyStyles(ws4, h4.length - 1);
       XLSX.utils.book_append_sheet(wb, ws4, "Detail Waktu");
 
@@ -4160,26 +4012,15 @@
 
     function loadMonitoringPerorangan() {
       const nip = document.getElementById('monPerKaryawan').value;
-      const bln = parseInt(document.getElementById('monPerBulan').value, 10);
-      const thn = parseInt(document.getElementById('monPerTahun').value, 10);
+      const bln = document.getElementById('monPerBulan').value;
+      const thn = document.getElementById('monPerTahun').value;
       if (!nip) return alert("Pilih karyawan terlebih dahulu!");
 
-      const tb = document.getElementById('tbAdminMonitorPerorangan');
-      tb.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-gray-500">Memuat data...</td></tr>';
       let tid = toastManager.show("Memuat absensi bulanan...");
-      gasApi('getMonitoringPerorangan', { nip, bln, thn }).then(res => {
-        const data = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []);
-        if (!Array.isArray(res) && res && res.success === false) {
-          toastManager.finish(tid, false, res.message || "Gagal memuat data");
-          tb.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-red-500">${res.message || 'Gagal memuat data.'}</td></tr>`;
-          return;
-        }
+      gasApi('getMonitoringPerorangan', { nip, bln, thn }).then(data => {
         toastManager.finish(tid, true, "Data dimuat");
         currentMonPerData = data;
-        if (data.length === 0) {
-          tb.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-gray-500">Tidak ada data untuk karyawan dan periode ini.</td></tr>';
-          return;
-        }
+        const tb = document.getElementById('tbAdminMonitorPerorangan');
         tb.innerHTML = data.map(d => {
           let rowClass = d.isHoliday ? 'bg-red-50/40' : '';
           let statusOpts = ['Belum Ada Data', 'Hadir', 'Masuk', 'Pending', 'Sakit', 'Izin', 'Alpa', 'Dinas Luar', 'Lepas Piket', 'Libur Piket', 'Libur'].map(st => `<option value="${st}" ${d.status === st ? 'selected' : ''}>${st}</option>`).join('');
@@ -4267,11 +4108,11 @@
       const bln = parseInt(document.getElementById('apprPerBulan').value);
       const thn = parseInt(document.getElementById('apprPerTahun').value);
       let tid = toastManager.show("Memuat Pengajuan Perorangan...");
-      gasApi('getDraftJadwalPerorangan', { bln, thn }).then(res => {
-        toastManager.finish(tid, res ? res.success !== false : false, res && res.message ? res.message : "Data dimuat");
-        globalApprPerData = res || { data: [] };
+      gasApi('getApprovalJadwalPerorangan', { bln, thn }).then(res => {
+        toastManager.finish(tid, true, "Data dimuat");
+        globalApprPerData = res;
         if (document.getElementById('cariApprPer')) document.getElementById('cariApprPer').value = '';
-        renderApprPerorangan(globalApprPerData.data || []);
+        renderApprPerorangan(res.data || []);
       });
     }
 
@@ -4332,7 +4173,7 @@
         if (!confirm(`Yakin ingin ${status.toUpperCase()} pengajuan jadwal karyawan NIP: ${nip}?`)) return;
       }
       let tid = toastManager.show("Memproses Persetujuan...");
-      gasApi('approveJadwalPeroranganAdmin', { nip, bln, thn, act: status, alasan }).then(res => {
+      gasApi('prosesApprovalJadwalPerorangan', { nip, bln, thn, status, alasan }).then(res => {
         toastManager.finish(tid, res.success, res.message);
         if (res.success) loadApprovalJadwalPerorangan();
       });
@@ -4401,24 +4242,16 @@
     // FUNGSI REKAP PRIBADI DI BERANDA
     // ==========================================
     function loadRekapanPribadiBulanIni() {
-      gasApi('getRekapBulanIni', { nip: currentUser.nip }).then(res => {
-        if (!res || !res.success || !res.data) return;
-        const d = res.data;
-        const hk = parseInt(d.hKerja, 10) || 0;
-        const hHadir = parseInt(d.hHadir, 10) || 0;
-        const hMasuk = parseInt(d.hMasuk, 10) || 0;
-        const hIzin = parseInt(d.hIzin, 10) || 0;
-        const hSakit = parseInt(d.hSakit, 10) || 0;
-        const hAlpa = parseInt(d.hAlpa, 10) || 0;
-
-        document.getElementById('rekHariKerja').innerText = hk;
-        document.getElementById('rekHadir').innerText = hHadir;
-        document.getElementById('rekMasuk').innerText = hMasuk;
-        document.getElementById('rekIzin').innerText = hIzin;
-        document.getElementById('rekSakit').innerText = hSakit;
-        document.getElementById('rekAlpa').innerText = hAlpa;
-
-        let persen = hk > 0 ? Math.min(100, Math.round(((hHadir + hMasuk) / hk) * 100)) : 0;
+      const now = new Date();
+      gasApi('getRekapPribadiBulanIni', { nip: currentUser.nip, bln: now.getMonth() + 1, thn: now.getFullYear() }).then(res => {
+        if (!res) return;
+        document.getElementById('rekHariKerja').innerText = res.HK;
+        document.getElementById('rekHadir').innerText = res.H + res.DL;
+        document.getElementById('rekMasuk').innerText = res.M;
+        document.getElementById('rekIzin').innerText = res.I;
+        document.getElementById('rekSakit').innerText = res.S;
+        document.getElementById('rekAlpa').innerText = res.A;
+        let persen = res.persen || 0;
         document.getElementById('rekPersenTxt').innerText = persen + "%";
         document.getElementById('rekPersenBar').style.width = persen + "%";
         const bar = document.getElementById('rekPersenBar');
